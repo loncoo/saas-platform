@@ -43,5 +43,9 @@ infrastructure/kong/
 # Documentation (Personal/Project Management)
 docs/
 
+# External Directories (Safety Ignore)
+prd/
+.trae/
+
 # Prisma
 backend/prisma/migrations/*_migration.sql
