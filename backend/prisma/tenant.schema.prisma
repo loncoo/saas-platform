@@ -13,8 +13,102 @@ model Product {
   code        String   @unique
   name        String
   description String?
+  
+  // Relations
+  bomsAsParent Bom[]    @relation("BomParent")
+  bomsAsChild  BomItem[] @relation("BomComponent")
+  processRoutes ProcessRoute[]
+
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
   @@map("products")
+}
+
+model Department {
+  id        String      @id @default(uuid())
+  name      String
+  parentId  String?
+  parent    Department? @relation("DeptHierarchy", fields: [parentId], references: [id])
+  children  Department[] @relation("DeptHierarchy")
+  employees Employee[]
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @updatedAt
+
+  @@map("departments")
+}
+
+model Employee {
+  id           String     @id @default(uuid())
+  code         String     @unique // Employee ID/Badge Number
+  name         String
+  email        String?
+  userId       String?    // Link to public.users.id
+  departmentId String?
+  department   Department? @relation(fields: [departmentId], references: [id])
+  jobTitle     String?
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  @@map("employees")
+}
+
+model Bom {
+  id          String   @id @default(uuid())
+  productId   String
+  product     Product  @relation("BomParent", fields: [productId], references: [id])
+  version     String   @default("1.0")
+  isDefault   Boolean  @default(false)
+  status      String   @default("DRAFT") // DRAFT, ACTIVE, ARCHIVED
+  items       BomItem[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("boms")
+}
+
+model BomItem {
+  id          String   @id @default(uuid())
+  bomId       String
+  bom         Bom      @relation(fields: [bomId], references: [id])
+  itemId      String   // Component Product ID
+  item        Product  @relation("BomComponent", fields: [itemId], references: [id])
+  quantity    Decimal
+  unit        String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("bom_items")
+}
+
+model ProcessRoute {
+  id          String   @id @default(uuid())
+  productId   String
+  product     Product  @relation(fields: [productId], references: [id])
+  code        String   @unique
+  name        String
+  version     String   @default("1.0")
+  isDefault   Boolean  @default(false)
+  status      String   @default("DRAFT") // DRAFT, ACTIVE, ARCHIVED
+  nodes       ProcessRouteNode[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("process_routes")
+}
+
+model ProcessRouteNode {
+  id             String       @id @default(uuid())
+  routeId        String
+  route          ProcessRoute @relation(fields: [routeId], references: [id], onDelete: Cascade)
+  sequence       Int
+  name           String
+  workstationId  String?
+  workstationType String?
+  standardTime   Int          // Seconds
+  description    String?
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  @@map("process_route_nodes")
 }
