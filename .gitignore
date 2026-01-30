@@ -37,5 +37,11 @@ infrastructure/postgres_data/
 infrastructure/redis_data/
 infrastructure/dashboard_conf/logs/
 
+# Unused/Legacy
+infrastructure/kong/
+
+# Documentation (Personal/Project Management)
+docs/
+
 # Prisma
 backend/prisma/migrations/*_migration.sql
