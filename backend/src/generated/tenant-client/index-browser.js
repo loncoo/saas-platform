@@ -477,6 +477,19 @@ exports.Prisma.SalesOrderItemScalarFieldEnum = {
   updatedAt: 'updatedAt'
 };
 
+exports.Prisma.AuditLogScalarFieldEnum = {
+  id: 'id',
+  action: 'action',
+  module: 'module',
+  resourceId: 'resourceId',
+  details: 'details',
+  userId: 'userId',
+  username: 'username',
+  ipAddress: 'ipAddress',
+  userAgent: 'userAgent',
+  createdAt: 'createdAt'
+};
+
 exports.Prisma.SortOrder = {
   asc: 'asc',
   desc: 'desc'
@@ -523,7 +536,8 @@ exports.Prisma.ModelName = {
   PurchaseOrder: 'PurchaseOrder',
   PurchaseOrderItem: 'PurchaseOrderItem',
   SalesOrder: 'SalesOrder',
-  SalesOrderItem: 'SalesOrderItem'
+  SalesOrderItem: 'SalesOrderItem',
+  AuditLog: 'AuditLog'
 };
 
 /**

@@ -604,3 +604,20 @@ model SalesOrderItem {
 
   @@map("sales_order_items")
 }
+
+model AuditLog {
+  id          String   @id @default(uuid())
+  action      String   // CREATE, UPDATE, DELETE, LOGIN, LOGOUT
+  module      String   // WORK_ORDER, INVENTORY, USER, etc.
+  resourceId  String?  // ID of the affected resource
+  details     String?  // JSON string of changes
+  
+  userId      String?
+  username    String?
+  ipAddress   String?
+  userAgent   String?
+  
+  createdAt   DateTime @default(now())
+
+  @@map("audit_logs")
+}
