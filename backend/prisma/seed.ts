@@ -1,6 +1,6 @@
 import { PrismaClient } from '@prisma/client';
 // @ts-ignore
-import { PrismaClient as TenantClient } from '../src/generated/tenant-client';
+import { PrismaClient as TenantClient } from '@prisma/tenant-client';
 import * as dotenv from 'dotenv';
 
 dotenv.config();
@@ -46,6 +46,22 @@ async function main() {
   const adminEmail = 'admin@demo.com';
   const adminPassword = 'password123'; // In real app, hash this!
 
+  // Hash password (using simple hash for demo or import bcrypt)
+  // For now, let's assume the auth service handles hashing or we store plain text in seed (NOT RECOMMENDED for prod)
+  // But wait, our Auth service compares hash.
+  // Let's use a known hash or just simple string if dev mode allows.
+  // We need to match what AuthService expects. 
+  // Let's use the AuthService logic: bcrypt.
+  // Since we don't want to import bcrypt here to avoid dependencies in seed script unless necessary.
+  // Let's try to require it.
+  let passwordHash = adminPassword;
+  try {
+      const bcrypt = require('bcrypt');
+      passwordHash = await bcrypt.hash(adminPassword, 10);
+  } catch (e) {
+      console.warn('bcrypt not found, storing plain password (dev only)');
+  }
+
   let user = await prisma.user.findUnique({
     where: { email: adminEmail },
   });
@@ -54,13 +70,18 @@ async function main() {
     user = await prisma.user.create({
       data: {
         email: adminEmail,
-        password: adminPassword,
+        password: passwordHash, 
         tenantId: tenant.id,
       },
     });
     console.log(`Created admin user: ${user.email}`);
   } else {
-    console.log(`User ${user.email} already exists.`);
+    // Update password to ensure we know it
+    await prisma.user.update({
+        where: { email: adminEmail },
+        data: { password: passwordHash }
+    });
+    console.log(`User ${user.email} updated.`);
   }
 
   // ---------------------------------------------------------
@@ -96,61 +117,89 @@ async function main() {
   console.log('Created departments');
 
   // 4. Employees
-  const emp1 = await tenantClient.employee.create({
-    data: {
-        code: 'E001',
-        name: '张三',
-        departmentId: dept1.id,
-        jobTitle: '生产主管'
-    }
-  });
-  console.log('Created employees');
+  let emp1 = await tenantClient.employee.findUnique({ where: { code: 'E001' } });
+  if (!emp1) {
+    emp1 = await tenantClient.employee.create({
+      data: {
+          code: 'E001',
+          name: '张三',
+          departmentId: dept1.id,
+          jobTitle: '生产主管'
+      }
+    });
+    console.log('Created employees');
+  }
 
   // 5. Workstations
-  const ws1 = await tenantClient.workstation.create({
+  let ws1 = await tenantClient.workstation.findUnique({ where: { code: 'WS-001' } });
+  if (!ws1) {
+    ws1 = await tenantClient.workstation.create({
       data: {
           code: 'WS-001',
           name: 'CNC加工中心-A',
           departmentId: dept1.id,
           status: 'ACTIVE'
       }
-  });
-  const ws2 = await tenantClient.workstation.create({
+    });
+  }
+
+  let ws2 = await tenantClient.workstation.findUnique({ where: { code: 'WS-002' } });
+  if (!ws2) {
+    ws2 = await tenantClient.workstation.create({
       data: {
           code: 'WS-002',
           name: '装配台-B',
           departmentId: dept1.id,
           status: 'ACTIVE'
       }
-  });
-  console.log('Created workstations');
+    });
+    console.log('Created workstations');
+  }
 
   // 6. Products
-  const prod1 = await tenantClient.product.create({
+  let prod1 = await tenantClient.product.findUnique({ where: { code: 'P-1001' } });
+  if (!prod1) {
+    prod1 = await tenantClient.product.create({
       data: {
           code: 'P-1001',
           name: '智能控制器',
           description: '工业级智能控制单元'
       }
-  });
-  const prod2 = await tenantClient.product.create({
+    });
+  }
+  
+  let prod2 = await tenantClient.product.findUnique({ where: { code: 'M-2001' } });
+  if (!prod2) {
+    prod2 = await tenantClient.product.create({
       data: {
           code: 'M-2001',
           name: '金属外壳',
           description: '铝合金CNC加工外壳'
       }
-  });
-  const prod3 = await tenantClient.product.create({
+    });
+  }
+
+  let prod3 = await tenantClient.product.findUnique({ where: { code: 'M-2002' } });
+  if (!prod3) {
+    prod3 = await tenantClient.product.create({
       data: {
           code: 'M-2002',
           name: 'PCB主板',
           description: '核心电路板'
       }
-  });
-  console.log('Created products');
+    });
+    console.log('Created products');
+  }
 
   // 7. BOM (Product 1 made of 2 and 3)
-  const bom = await tenantClient.bom.create({
+  // Need to find existing first
+  // Assuming if prod1 exists, BOM might exist.
+  // Prisma doesn't have easy findUnique for BOM unless by ID.
+  // But we can check count.
+  const bomCount = await tenantClient.bom.count({ where: { productId: prod1.id } });
+  let bom;
+  if (bomCount === 0) {
+    bom = await tenantClient.bom.create({
       data: {
           productId: prod1.id,
           version: 'V1.0',
@@ -163,11 +212,16 @@ async function main() {
               ]
           }
       }
-  });
-  console.log('Created BOM');
+    });
+    console.log('Created BOM');
+  } else {
+    bom = await tenantClient.bom.findFirst({ where: { productId: prod1.id } });
+  }
 
   // 8. Process Route
-  const route = await tenantClient.processRoute.create({
+  let route = await tenantClient.processRoute.findUnique({ where: { code: 'PR-1001' } });
+  if (!route) {
+    route = await tenantClient.processRoute.create({
       data: {
           productId: prod1.id,
           code: 'PR-1001',
@@ -181,58 +235,72 @@ async function main() {
               ]
           }
       }
-  });
-  console.log('Created Process Route');
+    });
+    console.log('Created Process Route');
+  }
 
   // 9. Customers & Suppliers
-  const cust1 = await tenantClient.customer.create({
+  let cust1 = await tenantClient.customer.findUnique({ where: { code: 'C-001' } });
+  if (!cust1) {
+    cust1 = await tenantClient.customer.create({
       data: {
           code: 'C-001',
           name: '未来科技有限公司',
           contactPerson: '李经理',
           phone: '13800138000'
       }
-  });
+    });
+  }
 
-  const supp1 = await tenantClient.supplier.create({
+  let supp1 = await tenantClient.supplier.findUnique({ where: { code: 'S-001' } });
+  if (!supp1) {
+    supp1 = await tenantClient.supplier.create({
       data: {
           code: 'S-001',
           name: '优质电子元件厂',
           type: 'RAW_MATERIAL'
       }
-  });
-  console.log('Created Customer & Supplier');
+    });
+    console.log('Created Customer & Supplier');
+  } else {
+    console.log('Supplier already exists');
+  }
 
   // 10. Warehouses & Inventory
-  const wh1 = await tenantClient.warehouse.create({
+  let wh1 = await tenantClient.warehouse.findUnique({ where: { code: 'WH-MAIN' } });
+  if (!wh1) {
+    wh1 = await tenantClient.warehouse.create({
       data: {
           code: 'WH-MAIN',
           name: '主仓库',
           status: 'ACTIVE'
       }
-  });
-
-  // Initial Stock
-  await tenantClient.inventory.create({
-      data: {
-          warehouseId: wh1.id,
-          productId: prod2.id,
-          quantity: 100,
-          minStock: 20
-      }
-  });
-  await tenantClient.inventory.create({
-      data: {
-          warehouseId: wh1.id,
-          productId: prod3.id,
-          quantity: 200,
-          minStock: 50
-      }
-  });
-  console.log('Created Inventory');
+    });
+    
+    // Initial Stock (only if warehouse just created)
+    await tenantClient.inventory.create({
+        data: {
+            warehouseId: wh1.id,
+            productId: prod2.id,
+            quantity: 100,
+            minStock: 20
+        }
+    });
+    await tenantClient.inventory.create({
+        data: {
+            warehouseId: wh1.id,
+            productId: prod3.id,
+            quantity: 200,
+            minStock: 50
+        }
+    });
+    console.log('Created Inventory');
+  }
 
   // 11. Create a Work Order
-  await tenantClient.workOrder.create({
+  let wo = await tenantClient.workOrder.findUnique({ where: { code: 'WO-20240130-001' } });
+  if (!wo) {
+    await tenantClient.workOrder.create({
       data: {
           code: 'WO-20240130-001',
           productId: prod1.id,
@@ -261,11 +329,14 @@ async function main() {
               ]
           }
       }
-  });
-  console.log('Created Work Order');
+    });
+    console.log('Created Work Order');
+  }
 
   // 12. Create Sales Order
-  await tenantClient.salesOrder.create({
+  let so = await tenantClient.salesOrder.findUnique({ where: { code: 'SO-20240130-001' } });
+  if (!so) {
+    await tenantClient.salesOrder.create({
       data: {
           code: 'SO-20240130-001',
           customerId: cust1.id,
@@ -277,8 +348,9 @@ async function main() {
               ]
           }
       }
-  });
-  console.log('Created Sales Order');
+    });
+    console.log('Created Sales Order');
+  }
 
   // 13. Create Permissions & Roles
   const permissions = [

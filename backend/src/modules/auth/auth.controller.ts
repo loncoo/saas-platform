@@ -1,8 +1,8 @@
 import { Controller, Post, Body, Get } from '@nestjs/common';
-import { AuthService } from './auth.service';
+import { AuthService, RefreshTokenDto } from './auth.service';
 import { LoginDto } from './dto/login.dto';
 import { Public, AuthenticatedUser } from 'nest-keycloak-connect';
-import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import { ApiTags, ApiOperation, ApiBearerAuth, ApiBody } from '@nestjs/swagger';
 
 @ApiTags('Authentication')
 @Controller('auth')
@@ -16,6 +16,21 @@ export class AuthController {
     return this.authService.login(loginDto);
   }
 
+  @Public()
+  @Post('refresh')
+  @ApiOperation({ summary: 'Refresh access token' })
+  @ApiBody({ type: RefreshTokenDto })
+  refreshToken(@Body() dto: RefreshTokenDto) {
+    return this.authService.refreshToken(dto);
+  }
+
+  @Post('logout')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Logout and invalidate refresh token' })
+  logout(@Body('refreshToken') refreshToken: string) {
+    return this.authService.logout(refreshToken);
+  }
+
   @Get('profile')
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Get current user profile' })
@@ -23,3 +38,4 @@ export class AuthController {
     return this.authService.getUserProfile(user.email);
   }
 }
+

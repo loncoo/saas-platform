@@ -47,10 +47,16 @@ export class WorkOrderService {
         });
         routeId = defaultRoute?.id;
     }
+    
+    // Auto-generate code if missing
+    let code = data.code;
+    if (!code) {
+        code = `WO-${Date.now()}`;
+    }
 
     return this.prisma.tenantClient.workOrder.create({
       data: {
-        code: data.code,
+        code: code,
         productId: data.productId,
         quantity: data.quantity,
         customerId: data.customerId,

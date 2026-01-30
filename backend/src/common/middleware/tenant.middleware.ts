@@ -26,8 +26,13 @@ export class TenantMiddleware implements NestMiddleware {
       // For now, we assume schema name follows a pattern or is passed (insecure, just for dev)
       // Convention: tenant_ + tenantId (UUID or Code)
       // Safety check: ensure tenantId only contains safe characters
-      const safeTenantId = tenantId.replace(/[^a-zA-Z0-9_]/g, '');
-      TenantContext.setSchemaName(`tenant_${safeTenantId}`);
+      // const safeTenantId = tenantId.replace(/[^a-zA-Z0-9_]/g, '');
+      
+      // For MVP/Dev: We are not using separate schemas yet, everything is in public.
+      // So we set schema to 'public' or just don't set it (defaults to public).
+      // If we use separate schemas, we need to map ID to schema.
+      // Let's force 'public' for now to match our current Prisma Setup.
+      TenantContext.setSchemaName('public');
       next();
     });
   }

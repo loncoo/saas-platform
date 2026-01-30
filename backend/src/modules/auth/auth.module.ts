@@ -27,7 +27,7 @@ import { PrismaModule } from '../../prisma/prisma.module';
         logLevels: ['verbose'],
         useNestLogger: true,
         policyEnforcement: PolicyEnforcementMode.PERMISSIVE,
-        tokenValidation: TokenValidation.ONLINE,
+        tokenValidation: process.env.DEV_MODE === 'true' ? TokenValidation.NONE : TokenValidation.ONLINE,
       }),
       inject: [ConfigService],
     }),

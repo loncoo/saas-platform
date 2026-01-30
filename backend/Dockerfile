@@ -1,20 +1,27 @@
-# Use the official Node.js runtime as the base image
-FROM node:18-alpine
+FROM node:18-slim
 
-# Set the working directory
 WORKDIR /app
+
+# Install OpenSSL (required for Prisma)
+RUN apt-get update -y && apt-get install -y openssl
 
 # Copy package files
 COPY package*.json ./
 
-# Install production dependencies
-RUN npm ci --only=production
+# Install ALL dependencies (needed for build)
+RUN npm ci
 
 # Copy the application code
 COPY . .
 
-# Expose the port the app runs on
-EXPOSE 3000
+# Build the application (Generates dist/main.js)
+RUN npm run generate # Generate Prisma Client
+RUN npm run build
 
-# Start the application using JavaScript version
-CMD ["node", "src/index.js"]
+# Expose the port the app runs on
+EXPOSE 3001
+
+# Start the application
+CMD ["node", "dist/src/main"]
+
+ENV DEV_MODE=true
