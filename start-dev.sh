@@ -48,8 +48,11 @@ wait_for_port() {
 
 # Wait for essential services
 wait_for_port localhost 5432 "Postgres"
+wait_for_port localhost 6379 "Redis"
 wait_for_port localhost 9091 "APISIX Admin API"
 wait_for_port localhost 9000 "APISIX Dashboard"
+# wait_for_port localhost 8080 "Keycloak" # Keycloak takes longer, maybe optional for quick start
+
 
 # 3. Configure APISIX
 echo -e "\n${YELLOW}[3/3] Configuring APISIX Routes...${NC}"

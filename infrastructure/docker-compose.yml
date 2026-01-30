@@ -63,28 +63,48 @@ services:
     networks:
       - saas-network
 
-  # PgBouncer Connection Pool (Temporarily disabled due to registry issues)
-  # pgbouncer:
-  #   image: edoburu/pgbouncer:latest
-  #   container_name: saas-pgbouncer
-  #   restart: always
-  #   environment:
-  #     - DB_USER=saas_user
-  #     - DB_PASSWORD=saas_password
-  #     - DB_HOST=postgres
-  #     - DB_PORT=5432
-  #     - DB_NAME=saas_platform
-  #     - POOL_MODE=transaction
-  #     - MAX_CLIENT_CONN=1000
-  #     - DEFAULT_POOL_SIZE=20
-  #     - ADMIN_USERS=saas_user
-  #     - AUTH_TYPE=plain
-  #   ports:
-  #     - "6432:5432"
-  #   depends_on:
-  #     - postgres
-  #   networks:
-  #     - saas-network
+  # PgBouncer Connection Pool
+  pgbouncer:
+    image: edoburu/pgbouncer:latest
+    container_name: saas-pgbouncer
+    restart: always
+    environment:
+      - DB_USER=saas_user
+      - DB_PASSWORD=saas_password
+      - DB_HOST=postgres
+      - DB_PORT=5432
+      - DB_NAME=saas_platform
+      - POOL_MODE=transaction
+      - MAX_CLIENT_CONN=1000
+      - DEFAULT_POOL_SIZE=20
+      - ADMIN_USERS=saas_user
+      - AUTH_TYPE=plain
+    ports:
+      - "6432:5432"
+    depends_on:
+      - postgres
+    networks:
+      - saas-network
+
+  # Keycloak Identity Provider
+  keycloak:
+    image: quay.io/keycloak/keycloak:23.0.0
+    container_name: saas-keycloak
+    restart: always
+    command: start-dev
+    environment:
+      KEYCLOAK_ADMIN: admin
+      KEYCLOAK_ADMIN_PASSWORD: admin
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://postgres:5432/keycloak
+      KC_DB_USERNAME: saas_user
+      KC_DB_PASSWORD: saas_password
+    ports:
+      - "8080:8080"
+    depends_on:
+      - postgres
+    networks:
+      - saas-network
 
   # Redis Cache
   redis:
@@ -141,7 +161,7 @@ services:
     container_name: saas-prometheus
     restart: always
     volumes:
-      - ./prometheus.yml:/etc/prometheus/prometheus.yml
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml
     ports:
       - "9090:9090"
     networks:
@@ -154,8 +174,33 @@ services:
     restart: always
     ports:
       - "3002:3000"
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning
     depends_on:
       - prometheus
+    networks:
+      - saas-network
+
+  # Loki Log Aggregation
+  loki:
+    image: grafana/loki:latest
+    container_name: saas-loki
+    restart: always
+    ports:
+      - "3100:3100"
+    command: -config.file=/etc/loki/local-config.yaml
+    networks:
+      - saas-network
+
+  # Promtail Log Collector
+  promtail:
+    image: grafana/promtail:latest
+    container_name: saas-promtail
+    restart: always
+    volumes:
+      - /var/log:/var/log
+      - ./promtail-config.yml:/etc/promtail/config.yml
+    command: -config.file=/etc/promtail/config.yml
     networks:
       - saas-network
 
