@@ -21,19 +21,49 @@ import { ProductionRecordController } from './controllers/production-record.cont
 import { ProductionRecordService } from './services/production-record.service';
 import { QualityInspectionController } from './controllers/quality-inspection.controller';
 import { QualityInspectionService } from './services/quality-inspection.service';
+import { UserController } from './controllers/user.controller';
+import { UserService } from './services/user.service';
+import { RoleController } from './controllers/role.controller';
+import { RoleService } from './services/role.service';
+import { WarehouseController } from './controllers/warehouse.controller';
+import { WarehouseService } from './services/warehouse.service';
+import { InventoryController } from './controllers/inventory.controller';
+import { InventoryService } from './services/inventory.service';
+import { SupplierController } from './controllers/supplier.controller';
+import { SupplierService } from './services/supplier.service';
+import { OutsourcingController } from './controllers/outsourcing.controller';
+import { OutsourcingService } from './services/outsourcing.service';
+import { PurchaseController } from './controllers/purchase.controller';
+import { PurchaseService } from './services/purchase.service';
+import { SalesController } from './controllers/sales.controller';
+import { SalesService } from './services/sales.service';
+import { AnalyticsController } from './controllers/analytics.controller';
+import { AnalyticsService } from './services/analytics.service';
+import { PermissionController } from './controllers/permission.controller';
+import { PermissionService } from './services/permission.service';
 
 @Module({
   controllers: [
       ProductController, DepartmentController, EmployeeController, 
       BomController, ProcessRouteController, CustomerController,
       WorkOrderController, ProductionPlanController, WorkstationController,
-      ProductionRecordController, QualityInspectionController
+      ProductionRecordController, QualityInspectionController,
+      UserController, RoleController, PermissionController,
+      WarehouseController, InventoryController,
+      SupplierController, OutsourcingController,
+      PurchaseController, SalesController,
+      AnalyticsController
   ],
   providers: [
       ProductService, DepartmentService, EmployeeService, 
       BomService, ProcessRouteService, CustomerService,
       WorkOrderService, ProductionPlanService, WorkstationService,
-      ProductionRecordService, QualityInspectionService
+      ProductionRecordService, QualityInspectionService,
+      UserService, RoleService, PermissionService,
+      WarehouseService, InventoryService,
+      SupplierService, OutsourcingService,
+      PurchaseService, SalesService,
+      AnalyticsService
   ]
 })
 export class TenantModule {}

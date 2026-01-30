@@ -17,41 +17,97 @@ const common_1 = require("@nestjs/common");
 const user_service_1 = require("../services/user.service");
 const swagger_1 = require("@nestjs/swagger");
 const nest_keycloak_connect_1 = require("nest-keycloak-connect");
+class AssignRolesDto {
+}
 let UserController = class UserController {
     constructor(userService) {
         this.userService = userService;
     }
-    findAll() {
-        return this.userService.findAllProducts();
+    create(createUserDto) {
+        return this.userService.create(createUserDto);
     }
-    create(body) {
-        return this.userService.createProduct(body);
+    findAll() {
+        return this.userService.findAll();
+    }
+    findOne(id) {
+        return this.userService.findOne(id);
+    }
+    update(id, updateUserDto) {
+        return this.userService.update(id, updateUserDto);
+    }
+    remove(id) {
+        return this.userService.remove(id);
+    }
+    assignRoles(id, assignRolesDto) {
+        return this.userService.assignRoles(id, assignRolesDto.roleIds);
     }
 };
 exports.UserController = UserController;
 __decorate([
+    (0, common_1.Post)(),
+    (0, nest_keycloak_connect_1.Roles)({ roles: ['admin'] }),
+    (0, swagger_1.ApiOperation)({ summary: 'Create user' }),
+    (0, swagger_1.ApiHeader)({ name: 'x-tenant-id', required: true }),
+    __param(0, (0, common_1.Body)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [user_service_1.CreateUserDto]),
+    __metadata("design:returntype", void 0)
+], UserController.prototype, "create", null);
+__decorate([
     (0, common_1.Get)(),
     (0, nest_keycloak_connect_1.Roles)({ roles: ['user', 'admin'] }),
-    (0, swagger_1.ApiOperation)({ summary: 'List products for current tenant' }),
+    (0, swagger_1.ApiOperation)({ summary: 'List all users' }),
     (0, swagger_1.ApiHeader)({ name: 'x-tenant-id', required: true }),
     __metadata("design:type", Function),
     __metadata("design:paramtypes", []),
     __metadata("design:returntype", void 0)
 ], UserController.prototype, "findAll", null);
 __decorate([
-    (0, common_1.Post)(),
+    (0, common_1.Get)(':id'),
     (0, nest_keycloak_connect_1.Roles)({ roles: ['user', 'admin'] }),
-    (0, swagger_1.ApiOperation)({ summary: 'Create product for current tenant' }),
+    (0, swagger_1.ApiOperation)({ summary: 'Get user by ID' }),
     (0, swagger_1.ApiHeader)({ name: 'x-tenant-id', required: true }),
-    __param(0, (0, common_1.Body)()),
+    __param(0, (0, common_1.Param)('id')),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [Object]),
+    __metadata("design:paramtypes", [String]),
     __metadata("design:returntype", void 0)
-], UserController.prototype, "create", null);
+], UserController.prototype, "findOne", null);
+__decorate([
+    (0, common_1.Patch)(':id'),
+    (0, nest_keycloak_connect_1.Roles)({ roles: ['admin'] }),
+    (0, swagger_1.ApiOperation)({ summary: 'Update user' }),
+    (0, swagger_1.ApiHeader)({ name: 'x-tenant-id', required: true }),
+    __param(0, (0, common_1.Param)('id')),
+    __param(1, (0, common_1.Body)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [String, user_service_1.UpdateUserDto]),
+    __metadata("design:returntype", void 0)
+], UserController.prototype, "update", null);
+__decorate([
+    (0, common_1.Delete)(':id'),
+    (0, nest_keycloak_connect_1.Roles)({ roles: ['admin'] }),
+    (0, swagger_1.ApiOperation)({ summary: 'Delete user' }),
+    (0, swagger_1.ApiHeader)({ name: 'x-tenant-id', required: true }),
+    __param(0, (0, common_1.Param)('id')),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [String]),
+    __metadata("design:returntype", void 0)
+], UserController.prototype, "remove", null);
+__decorate([
+    (0, common_1.Post)(':id/assign-roles'),
+    (0, nest_keycloak_connect_1.Roles)({ roles: ['admin'] }),
+    (0, swagger_1.ApiOperation)({ summary: 'Assign roles to user' }),
+    (0, swagger_1.ApiHeader)({ name: 'x-tenant-id', required: true }),
+    __param(0, (0, common_1.Param)('id')),
+    __param(1, (0, common_1.Body)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [String, AssignRolesDto]),
+    __metadata("design:returntype", void 0)
+], UserController.prototype, "assignRoles", null);
 exports.UserController = UserController = __decorate([
-    (0, swagger_1.ApiTags)('Tenant User'),
+    (0, swagger_1.ApiTags)('Tenant User Management'),
     (0, swagger_1.ApiBearerAuth)(),
-    (0, common_1.Controller)('tenant/products'),
+    (0, common_1.Controller)('tenant/users'),
     __metadata("design:paramtypes", [user_service_1.UserService])
 ], UserController);
 //# sourceMappingURL=user.controller.js.map

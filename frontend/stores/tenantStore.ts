@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { persist } from 'zustand/middleware';
+import { persist, createJSONStorage } from 'zustand/middleware';
 
 interface TenantState {
   tenantId: string | null;
@@ -10,12 +10,13 @@ interface TenantState {
 export const useTenantStore = create<TenantState>()(
   persist(
     (set) => ({
-      tenantId: 'tenant-001', // Default for dev/testing
+      tenantId: null,
       setTenantId: (id) => set({ tenantId: id }),
       clearTenantId: () => set({ tenantId: null }),
     }),
     {
       name: 'tenant-storage',
+      storage: createJSONStorage(() => localStorage),
     }
   )
 );

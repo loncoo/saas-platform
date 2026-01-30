@@ -4,13 +4,21 @@ const testing_1 = require("@nestjs/testing");
 const app_module_1 = require("../../src/app.module");
 const prisma_service_1 = require("../../src/prisma/prisma.service");
 const tenant_context_1 = require("../../src/common/context/tenant.context");
+const nest_keycloak_connect_1 = require("nest-keycloak-connect");
 describe('Multi-Tenant Isolation Integration Test', () => {
     let app;
     let prisma;
     beforeAll(async () => {
         const moduleFixture = await testing_1.Test.createTestingModule({
             imports: [app_module_1.AppModule],
-        }).compile();
+        })
+            .overrideGuard(nest_keycloak_connect_1.AuthGuard)
+            .useValue({ canActivate: () => true })
+            .overrideGuard(nest_keycloak_connect_1.ResourceGuard)
+            .useValue({ canActivate: () => true })
+            .overrideGuard(nest_keycloak_connect_1.RoleGuard)
+            .useValue({ canActivate: () => true })
+            .compile();
         app = moduleFixture.createNestApplication();
         await app.init();
         prisma = moduleFixture.get(prisma_service_1.PrismaService);
@@ -40,7 +48,7 @@ describe('Multi-Tenant Isolation Integration Test', () => {
         });
         await prisma.$executeRawUnsafe(`CREATE SCHEMA IF NOT EXISTS "${tenantA.schema_name}"`);
         await prisma.$executeRawUnsafe(`
-      CREATE TABLE IF NOT EXISTS "${tenantA.schema_name}"."products" (LIKE "base_tenant"."products" INCLUDING ALL)
+      CREATE TABLE IF NOT EXISTS "${tenantA.schema_name}"."products" (LIKE "public"."products" INCLUDING ALL)
     `);
         const tenantB = await basePrisma.tenant.create({
             data: {
@@ -51,7 +59,7 @@ describe('Multi-Tenant Isolation Integration Test', () => {
         });
         await prisma.$executeRawUnsafe(`CREATE SCHEMA IF NOT EXISTS "${tenantB.schema_name}"`);
         await prisma.$executeRawUnsafe(`
-      CREATE TABLE IF NOT EXISTS "${tenantB.schema_name}"."products" (LIKE "base_tenant"."products" INCLUDING ALL)
+      CREATE TABLE IF NOT EXISTS "${tenantB.schema_name}"."products" (LIKE "public"."products" INCLUDING ALL)
     `);
         await tenant_context_1.TenantContext.run(async () => {
             tenant_context_1.TenantContext.setSchemaName(tenantA.schema_name);

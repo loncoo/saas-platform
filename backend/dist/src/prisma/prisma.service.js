@@ -12,55 +12,49 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.PrismaService = void 0;
 const common_1 = require("@nestjs/common");
 const client_1 = require("@prisma/client");
+const tenant_client_1 = require("../generated/tenant-client");
 const tenant_context_1 = require("../common/context/tenant.context");
 let PrismaService = class PrismaService extends client_1.PrismaClient {
     constructor() {
         super({
             log: ['query', 'info', 'warn', 'error'],
         });
+        this._tenantClients = new Map();
     }
     async onModuleInit() {
         await this.$connect();
     }
     async onModuleDestroy() {
         await this.$disconnect();
+        for (const client of this._tenantClients.values()) {
+            await client.$disconnect();
+        }
+        this._tenantClients.clear();
     }
     get tenantClient() {
-        const client = this;
-        return this.$extends({
-            query: {
-                $allModels: {
-                    async $allOperations({ model, operation, args, query }) {
-                        const schemaName = tenant_context_1.TenantContext.getSchemaName();
-                        if (!schemaName) {
-                            return query(args);
-                        }
-                        const prisma = client;
-                        if (typeof prisma.$transaction !== 'function') {
-                            console.error("prisma.$transaction is not a function. 'this' is:", client);
-                            await prisma.$executeRawUnsafe(`SET search_path TO "${schemaName}", "public"`);
-                            return query(args);
-                        }
-                        try {
-                            return await prisma.$transaction(async (tx) => {
-                                await tx.$executeRawUnsafe(`SET search_path TO "${schemaName}", "public"`);
-                                if (tx[model] && typeof tx[model][operation] === 'function') {
-                                    return await tx[model][operation](args);
-                                }
-                                throw new Error(`Cannot execute ${operation} on model ${model}`);
-                            }, {
-                                maxWait: 5000,
-                                timeout: 10000,
-                            });
-                        }
-                        catch (error) {
-                            console.error("Transaction failed in tenantClient extension:", error);
-                            throw error;
-                        }
-                    },
-                },
+        const schemaName = tenant_context_1.TenantContext.getSchemaName();
+        if (!schemaName) {
+            return this.getOrConnectTenantClient('public');
+        }
+        return this.getOrConnectTenantClient(schemaName);
+    }
+    getOrConnectTenantClient(schemaName) {
+        if (this._tenantClients.has(schemaName)) {
+            return this._tenantClients.get(schemaName);
+        }
+        const dbUrl = process.env.DATABASE_URL;
+        const url = new URL(dbUrl);
+        url.searchParams.set('schema', schemaName);
+        const client = new tenant_client_1.PrismaClient({
+            datasources: {
+                db: {
+                    url: url.toString()
+                }
             },
+            log: ['query', 'info', 'warn', 'error']
         });
+        this._tenantClients.set(schemaName, client);
+        return client;
     }
 };
 exports.PrismaService = PrismaService;

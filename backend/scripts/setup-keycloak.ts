@@ -110,6 +110,39 @@ async function main() {
         }
     }
 
+    // 5. Create Admin User (matching Prisma Seed)
+    const adminUsername = 'admin';
+    const adminUsers = await kcAdminClient.users.find({ username: adminUsername });
+    if (adminUsers.length === 0) {
+        console.log(`Creating admin user '${adminUsername}'...`);
+        const adminUser = await kcAdminClient.users.create({
+            username: adminUsername,
+            email: 'admin@demo.com',
+            enabled: true,
+            emailVerified: true,
+            credentials: [{
+                type: 'password',
+                value: 'password123',
+                temporary: false
+            }]
+        });
+        
+        // Assign 'admin' and 'tenant_admin' roles
+        const adminRole = await kcAdminClient.roles.findOneByName({ name: 'admin' });
+        const tenantAdminRole = await kcAdminClient.roles.findOneByName({ name: 'tenant_admin' });
+        
+        const rolesToAdd = [];
+        if (adminRole) rolesToAdd.push({ id: adminRole.id!, name: adminRole.name! });
+        if (tenantAdminRole) rolesToAdd.push({ id: tenantAdminRole.id!, name: tenantAdminRole.name! });
+
+        if (rolesToAdd.length > 0 && adminUser.id) {
+             await kcAdminClient.users.addRealmRoleMappings({
+                id: adminUser.id,
+                roles: rolesToAdd
+             });
+        }
+    }
+
     console.log('Keycloak configuration completed successfully.');
 
   } catch (error) {

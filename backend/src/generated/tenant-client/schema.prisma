@@ -1,0 +1,606 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+generator tenantClient {
+  provider = "prisma-client-js"
+  output   = "../src/generated/tenant-client"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Tenant {
+  id          String   @id @default(uuid())
+  name        String
+  code        String   @unique
+  status      String   @default("ACTIVE")
+  schema_name String   @unique
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  users User[] // Relation to Tenant User? No, User in this schema has no tenantId?
+  // In single-schema multi-tenant, User usually has tenantId.
+  // In the original tenant.schema.prisma, User didn't have tenantId.
+  // It seems it was designed for schema-per-tenant.
+
+  @@map("tenants")
+}
+
+model Product {
+  id          String  @id @default(uuid())
+  code        String  @unique
+  name        String
+  description String?
+
+  // Relations
+  bomsAsParent       Bom[]               @relation("BomParent")
+  bomsAsChild        BomItem[]           @relation("BomComponent")
+  processRoutes      ProcessRoute[]
+  workOrders         WorkOrder[]
+  inventories        Inventory[]
+  stockTransactions  StockTransaction[]
+  outsourcingOrders  OutsourcingOrder[]
+  purchaseOrderItems PurchaseOrderItem[]
+  salesOrderItems    SalesOrderItem[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("products")
+}
+
+model Department {
+  id           String        @id @default(uuid())
+  name         String
+  parentId     String?
+  parent       Department?   @relation("DeptHierarchy", fields: [parentId], references: [id])
+  children     Department[]  @relation("DeptHierarchy")
+  employees    Employee[]
+  workstations Workstation[]
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  @@map("departments")
+}
+
+model Employee {
+  id           String      @id @default(uuid())
+  code         String      @unique // Employee ID/Badge Number
+  name         String
+  email        String?
+  userId       String?     @unique // Link to public.users.id
+  departmentId String?
+  department   Department? @relation(fields: [departmentId], references: [id])
+  jobTitle     String?
+
+  user              User? // Relation to Tenant User
+  workOrderTasks    WorkOrderTask[]
+  productionRecords ProductionRecord[]
+  inspections       QualityInspection[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("employees")
+}
+
+model User {
+  id           String  @id @default(uuid())
+  username     String  @unique
+  email        String  @unique
+  name         String?
+  passwordHash String?
+  status       String  @default("ACTIVE")
+
+  tenantId String? // Optional for now to avoid breaking existing data? Or make it required.
+  tenant   Tenant? @relation(fields: [tenantId], references: [id])
+
+  employeeId String?   @unique
+  employee   Employee? @relation(fields: [employeeId], references: [id])
+
+  roles UserRole[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("users")
+}
+
+model Role {
+  id          String  @id @default(uuid())
+  name        String  @unique
+  description String?
+  isSystem    Boolean @default(false) // System roles cannot be deleted
+
+  users       UserRole[]
+  permissions RolePermission[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("roles")
+}
+
+model Permission {
+  id          String  @id @default(uuid())
+  code        String  @unique // e.g., "workorder:create"
+  name        String
+  description String?
+  module      String? // Grouping
+
+  roles RolePermission[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("permissions")
+}
+
+model UserRole {
+  id     String @id @default(uuid())
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  roleId String
+  role   Role   @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+
+  @@unique([userId, roleId])
+  @@map("user_roles")
+}
+
+model RolePermission {
+  id           String     @id @default(uuid())
+  roleId       String
+  role         Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permissionId String
+  permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+
+  @@unique([roleId, permissionId])
+  @@map("role_permissions")
+}
+
+model Bom {
+  id         String      @id @default(uuid())
+  productId  String
+  product    Product     @relation("BomParent", fields: [productId], references: [id])
+  version    String      @default("1.0")
+  isDefault  Boolean     @default(false)
+  status     String      @default("DRAFT") // DRAFT, ACTIVE, ARCHIVED
+  items      BomItem[]
+  workOrders WorkOrder[]
+  createdAt  DateTime    @default(now())
+  updatedAt  DateTime    @updatedAt
+
+  @@map("boms")
+}
+
+model BomItem {
+  id        String   @id @default(uuid())
+  bomId     String
+  bom       Bom      @relation(fields: [bomId], references: [id])
+  itemId    String // Component Product ID
+  item      Product  @relation("BomComponent", fields: [itemId], references: [id])
+  quantity  Decimal
+  unit      String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("bom_items")
+}
+
+model ProcessRoute {
+  id         String             @id @default(uuid())
+  productId  String
+  product    Product            @relation(fields: [productId], references: [id])
+  code       String             @unique
+  name       String
+  version    String             @default("1.0")
+  isDefault  Boolean            @default(false)
+  status     String             @default("DRAFT") // DRAFT, ACTIVE, ARCHIVED
+  nodes      ProcessRouteNode[]
+  workOrders WorkOrder[]
+  createdAt  DateTime           @default(now())
+  updatedAt  DateTime           @updatedAt
+
+  @@map("process_routes")
+}
+
+model ProcessRouteNode {
+  id              String       @id @default(uuid())
+  routeId         String
+  route           ProcessRoute @relation(fields: [routeId], references: [id], onDelete: Cascade)
+  sequence        Int
+  name            String
+  workstationId   String?
+  workstationType String?
+  standardTime    Int // Seconds
+  description     String?
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+
+  @@map("process_route_nodes")
+}
+
+model Customer {
+  id            String       @id @default(uuid())
+  code          String       @unique
+  name          String
+  contactPerson String?
+  email         String?
+  phone         String?
+  address       String?
+  workOrders    WorkOrder[]
+  salesOrders   SalesOrder[]
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+
+  @@map("customers")
+}
+
+model WorkOrder {
+  id         String        @id @default(uuid())
+  code       String        @unique
+  productId  String
+  product    Product       @relation(fields: [productId], references: [id])
+  bomId      String?
+  bom        Bom?          @relation(fields: [bomId], references: [id])
+  routeId    String?
+  route      ProcessRoute? @relation(fields: [routeId], references: [id])
+  customerId String?
+  customer   Customer?     @relation(fields: [customerId], references: [id])
+
+  quantity Decimal
+  status   String  @default("DRAFT") // DRAFT, PLANNED, RELEASED, IN_PROGRESS, COMPLETED, CANCELLED
+
+  startDate DateTime?
+  dueDate   DateTime?
+
+  tasks               WorkOrderTask[]
+  productionPlanItems ProductionPlanItem[]
+  productionRecords   ProductionRecord[]
+  inspections         QualityInspection[]
+  outsourcingOrders   OutsourcingOrder[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("work_orders")
+}
+
+model WorkOrderTask {
+  id          String    @id @default(uuid())
+  workOrderId String
+  workOrder   WorkOrder @relation(fields: [workOrderId], references: [id], onDelete: Cascade)
+
+  sequence    Int
+  name        String
+  description String?
+
+  // Copied from RouteNode for history/snapshot
+  workstationId   String?
+  workstationType String?
+  standardTime    Int // Seconds
+
+  status String @default("PENDING") // PENDING, READY, IN_PROGRESS, PAUSED, COMPLETED
+
+  assignedToId String?
+  assignedTo   Employee? @relation(fields: [assignedToId], references: [id])
+
+  startTime         DateTime?
+  endTime           DateTime?
+  // Relations
+  productionRecords ProductionRecord[]
+  outsourcingOrders OutsourcingOrder[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("work_order_tasks")
+}
+
+model ProductionPlan {
+  id     String @id @default(uuid())
+  code   String @unique
+  name   String
+  status String @default("DRAFT") // DRAFT, PUBLISHED, COMPLETED
+
+  startDate DateTime
+  endDate   DateTime
+
+  items ProductionPlanItem[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("production_plans")
+}
+
+model ProductionRecord {
+  id          String        @id @default(uuid())
+  workOrderId String
+  workOrder   WorkOrder     @relation(fields: [workOrderId], references: [id])
+  taskId      String
+  task        WorkOrderTask @relation(fields: [taskId], references: [id])
+
+  employeeId String?
+  employee   Employee? @relation(fields: [employeeId], references: [id])
+
+  workstationId String?
+  workstation   Workstation? @relation(fields: [workstationId], references: [id])
+
+  quantity      Decimal // Good quantity
+  scrapQuantity Decimal @default(0) // Scrap quantity
+
+  startTime DateTime?
+  endTime   DateTime?
+  duration  Int? // Seconds
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("production_records")
+}
+
+model QualityInspection {
+  id          String    @id @default(uuid())
+  code        String    @unique
+  workOrderId String
+  workOrder   WorkOrder @relation(fields: [workOrderId], references: [id])
+
+  type   String // INCOMING, PROCESS, FINAL
+  status String @default("PENDING") // PENDING, PASSED, FAILED
+
+  inspectorId String?
+  inspector   Employee? @relation(fields: [inspectorId], references: [id])
+
+  result String? // JSON or Text detail
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("quality_inspections")
+}
+
+model ProductionPlanItem {
+  id     String         @id @default(uuid())
+  planId String
+  plan   ProductionPlan @relation(fields: [planId], references: [id], onDelete: Cascade)
+
+  workOrderId String
+  workOrder   WorkOrder @relation(fields: [workOrderId], references: [id])
+
+  scheduledStartDate DateTime
+  scheduledEndDate   DateTime
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("production_plan_items")
+}
+
+model Workstation {
+  id     String  @id @default(uuid())
+  code   String  @unique
+  name   String
+  type   String? // e.g. ASSEMBLY, PAINTING, CNC
+  status String  @default("ACTIVE") // ACTIVE, MAINTENANCE, INACTIVE
+
+  departmentId String?
+  department   Department? @relation(fields: [departmentId], references: [id])
+
+  productionRecords ProductionRecord[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("workstations")
+}
+
+model Warehouse {
+  id       String  @id @default(uuid())
+  code     String  @unique
+  name     String
+  location String?
+  manager  String?
+  status   String  @default("ACTIVE") // ACTIVE, INACTIVE
+
+  inventories  Inventory[]
+  transactions StockTransaction[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("warehouses")
+}
+
+model Inventory {
+  id          String    @id @default(uuid())
+  warehouseId String
+  warehouse   Warehouse @relation(fields: [warehouseId], references: [id])
+  productId   String
+  product     Product   @relation(fields: [productId], references: [id])
+
+  quantity Decimal  @default(0)
+  minStock Decimal  @default(0)
+  maxStock Decimal?
+
+  location String? // Shelf/Bin location within warehouse
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([warehouseId, productId])
+  @@map("inventories")
+}
+
+model StockTransaction {
+  id   String @id @default(uuid())
+  code String @unique // Transaction No.
+  type String // IN, OUT, ADJUSTMENT, TRANSFER
+
+  warehouseId String
+  warehouse   Warehouse @relation(fields: [warehouseId], references: [id])
+  productId   String
+  product     Product   @relation(fields: [productId], references: [id])
+
+  quantity    Decimal
+  referenceNo String? // PO Number, SO Number, WorkOrder Number
+
+  operator String? // User who performed the action
+  notes    String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("stock_transactions")
+}
+
+model Supplier {
+  id            String  @id @default(uuid())
+  code          String  @unique
+  name          String
+  contactPerson String?
+  email         String?
+  phone         String?
+  address       String?
+  type          String  @default("RAW_MATERIAL") // RAW_MATERIAL, OUTSOURCING, BOTH
+  status        String  @default("ACTIVE") // ACTIVE, INACTIVE, BLACKLISTED
+
+  outsourcingOrders OutsourcingOrder[]
+  purchaseOrders    PurchaseOrder[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("suppliers")
+}
+
+model OutsourcingOrder {
+  id   String @id @default(uuid())
+  code String @unique
+
+  supplierId String
+  supplier   Supplier @relation(fields: [supplierId], references: [id])
+
+  workOrderId String?
+  workOrder   WorkOrder? @relation(fields: [workOrderId], references: [id])
+
+  taskId String?
+  task   WorkOrderTask? @relation(fields: [taskId], references: [id])
+
+  productId String
+  product   Product @relation(fields: [productId], references: [id])
+
+  quantity  Decimal
+  unitPrice Decimal?
+  totalCost Decimal?
+
+  status String @default("DRAFT") // DRAFT, ISSUED, IN_PROCESS, COMPLETED, CANCELLED
+
+  expectedDeliveryDate DateTime?
+  actualDeliveryDate   DateTime?
+
+  notes String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("outsourcing_orders")
+}
+
+model PurchaseOrder {
+  id         String   @id @default(uuid())
+  code       String   @unique
+  supplierId String
+  supplier   Supplier @relation(fields: [supplierId], references: [id])
+
+  status String @default("DRAFT") // DRAFT, ISSUED, PARTIAL_RECEIVED, RECEIVED, COMPLETED, CANCELLED
+
+  totalAmount Decimal @default(0)
+  currency    String  @default("CNY")
+
+  orderDate            DateTime  @default(now())
+  expectedDeliveryDate DateTime?
+
+  items PurchaseOrderItem[]
+
+  notes String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("purchase_orders")
+}
+
+model PurchaseOrderItem {
+  id              String        @id @default(uuid())
+  purchaseOrderId String
+  purchaseOrder   PurchaseOrder @relation(fields: [purchaseOrderId], references: [id], onDelete: Cascade)
+
+  productId String
+  product   Product @relation(fields: [productId], references: [id])
+
+  quantity         Decimal
+  receivedQuantity Decimal @default(0)
+
+  unitPrice  Decimal
+  totalPrice Decimal
+
+  notes String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("purchase_order_items")
+}
+
+model SalesOrder {
+  id         String   @id @default(uuid())
+  code       String   @unique
+  customerId String
+  customer   Customer @relation(fields: [customerId], references: [id])
+
+  status String @default("DRAFT") // DRAFT, CONFIRMED, SHIPPED, COMPLETED, CANCELLED
+
+  totalAmount Decimal @default(0)
+  currency    String  @default("CNY")
+
+  orderDate    DateTime  @default(now())
+  deliveryDate DateTime?
+
+  items SalesOrderItem[]
+
+  notes String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("sales_orders")
+}
+
+model SalesOrderItem {
+  id           String     @id @default(uuid())
+  salesOrderId String
+  salesOrder   SalesOrder @relation(fields: [salesOrderId], references: [id], onDelete: Cascade)
+
+  productId String
+  product   Product @relation(fields: [productId], references: [id])
+
+  quantity Decimal
+
+  unitPrice  Decimal
+  totalPrice Decimal
+
+  notes String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("sales_order_items")
+}

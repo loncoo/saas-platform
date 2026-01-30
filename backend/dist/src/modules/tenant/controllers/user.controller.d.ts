@@ -1,24 +1,15 @@
-import { UserService } from '../services/user.service';
+import { UserService, CreateUserDto, UpdateUserDto } from '../services/user.service';
+declare class AssignRolesDto {
+    roleIds: string[];
+}
 export declare class UserController {
     private readonly userService;
     constructor(userService: UserService);
-    findAll(): Promise<{
-        id: string;
-        name: string;
-        code: string;
-        createdAt: Date;
-        updatedAt: Date;
-        description: string | null;
-    }[]>;
-    create(body: {
-        code: string;
-        name: string;
-    }): Promise<{
-        id: string;
-        name: string;
-        code: string;
-        createdAt: Date;
-        updatedAt: Date;
-        description: string | null;
-    }>;
+    create(createUserDto: CreateUserDto): Promise<any>;
+    findAll(): Promise<any>;
+    findOne(id: string): Promise<any>;
+    update(id: string, updateUserDto: UpdateUserDto): Promise<any>;
+    remove(id: string): Promise<any>;
+    assignRoles(id: string, assignRolesDto: AssignRolesDto): Promise<any>;
 }
+export {};

@@ -4,7 +4,7 @@ exports.TenantContext = void 0;
 const async_hooks_1 = require("async_hooks");
 class TenantContext {
     static run(callback) {
-        this.storage.run(new Map(), callback);
+        return this.storage.run(new Map(), callback);
     }
     static setTenantId(tenantId) {
         const store = this.storage.getStore();

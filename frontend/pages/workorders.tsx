@@ -4,6 +4,7 @@ import Head from 'next/head';
 import Link from 'next/link';
 import api from '../lib/api';
 import { useTenantStore } from '../stores/tenantStore';
+import Layout from '../components/Layout';
 
 interface WorkOrder {
   id: string;
@@ -23,7 +24,6 @@ interface WorkOrder {
 }
 
 const WorkOrders: NextPage = () => {
-  const [sidebarOpen, setSidebarOpen] = useState(false);
   const [workOrders, setWorkOrders] = useState<WorkOrder[]>([]);
   const [loading, setLoading] = useState(true);
   const tenantId = useTenantStore((state) => state.tenantId);
@@ -36,14 +36,6 @@ const WorkOrders: NextPage = () => {
     try {
       setLoading(true);
       const response = await api.get('/tenant/work-orders');
-      // Assuming backend returns array directly or { data: [...] }
-      // Standard NestJS response interceptor often wraps in { data: ... }
-      // Based on previous tests, it seems to return { data: [...] } or just [...]
-      // Let's assume standard response from my backend code which returns object directly or array.
-      // Wait, looking at my backend controller, it returns `this.workOrderService.findAll()`.
-      // NestJS by default returns the object/array.
-      // But I saw `TransformInterceptor` in tests. Let's assume it returns { data: ... }
-      
       const data = response.data.data || response.data;
       setWorkOrders(Array.isArray(data) ? data : []);
     } catch (error) {
@@ -56,199 +48,130 @@ const WorkOrders: NextPage = () => {
   const getStatusColor = (status: string) => {
     switch (status) {
       case 'DRAFT':
-        return 'secondary';
+        return 'bg-gray-100 text-gray-800';
       case 'RELEASED':
-        return 'primary';
+        return 'bg-blue-100 text-blue-800';
       case 'IN_PROGRESS':
-        return 'warning';
+        return 'bg-yellow-100 text-yellow-800';
       case 'COMPLETED':
-        return 'success';
+        return 'bg-green-100 text-green-800';
       default:
-        return 'secondary';
+        return 'bg-gray-100 text-gray-800';
     }
   };
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <Layout title="工单管理" actions={
+      <Link href="/workorders/create" className="bg-primary-600 text-white px-4 py-2 rounded-md text-sm font-medium hover:bg-primary-700 transition-colors shadow-sm">
+        创建工单
+      </Link>
+    }>
       <Head>
         <title>智能工单平台 - 工单管理</title>
         <meta name="description" content="智能工单平台工单管理" />
-        <link rel="icon" href="/favicon.ico" />
       </Head>
 
-      {/* Mobile sidebar */}
-      {sidebarOpen && (
-        <div className="fixed inset-0 z-40 md:hidden">
-          <div className="fixed inset-0 bg-gray-600 bg-opacity-75" onClick={() => setSidebarOpen(false)}></div>
-          <div className="fixed inset-y-0 left-0 max-w-xs w-full bg-white shadow-xl flex flex-col">
-            <div className="flex items-center justify-between p-4 border-b">
-              <h2 className="text-xl font-bold text-primary-600">智能工单平台</h2>
-              <button onClick={() => setSidebarOpen(false)} className="text-gray-500 hover:text-gray-700">
-                <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                </svg>
-              </button>
-            </div>
-            <nav className="flex-1 px-4 py-4 space-y-1 overflow-y-auto">
-              <SidebarNav />
-            </nav>
-          </div>
+      {/* Work orders table */}
+      <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+        <div className="p-6 border-b border-gray-100">
+          <h3 className="text-lg font-bold text-gray-900">工单列表</h3>
         </div>
-      )}
-
-      {/* Desktop sidebar */}
-      <div className="hidden md:flex md:flex-shrink-0">
-        <div className="w-64 bg-white shadow-lg">
-          <div className="flex items-center justify-center h-16 border-b">
-            <h1 className="text-xl font-bold text-primary-600">智能工单平台</h1>
-          </div>
-          <nav className="px-4 py-4 space-y-1">
-            <SidebarNav />
-          </nav>
-        </div>
-      </div>
-
-      {/* Main content */}
-      <div className="flex-1 flex flex-col md:h-screen">
-        {/* Header */}
-        <header className="bg-white shadow-sm">
-          <div className="flex items-center justify-between h-16 px-4">
-            <div className="flex items-center">
-              <button
-                onClick={() => setSidebarOpen(true)}
-                className="md:hidden text-gray-500 hover:text-gray-700"
-              >
-                <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
+        <div className="overflow-x-auto">
+          {loading ? (
+            <div className="p-8 text-center text-gray-500">加载中...</div>
+          ) : workOrders.length === 0 ? (
+            <div className="p-12 text-center">
+              <div className="mx-auto h-12 w-12 text-gray-400">
+                <svg fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
                 </svg>
-              </button>
-              <h2 className="ml-4 text-lg font-medium text-gray-900">工单管理</h2>
-            </div>
-            <div className="flex items-center space-x-4">
-              <Link href="/workorders/create" className="bg-primary-600 text-white px-4 py-2 rounded-md text-sm font-medium hover:bg-primary-700 transition-colors">
-                创建工单
-              </Link>
-              <div className="relative">
-                <button className="flex items-center">
-                  <div className="w-8 h-8 bg-primary-600 text-white rounded-full flex items-center justify-center font-bold">
-                    U
-                  </div>
-                  <span className="ml-2 text-sm font-medium text-gray-700">用户名称</span>
-                </button>
+              </div>
+              <h3 className="mt-2 text-sm font-medium text-gray-900">暂无工单</h3>
+              <p className="mt-1 text-sm text-gray-500">开始创建您的第一个生产工单。</p>
+              <div className="mt-6">
+                <Link href="/workorders/create" className="inline-flex items-center px-4 py-2 border border-transparent shadow-sm text-sm font-medium rounded-md text-white bg-primary-600 hover:bg-primary-700">
+                  <svg className="-ml-1 mr-2 h-5 w-5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                    <path fillRule="evenodd" d="M10 3a1 1 0 011 1v5h5a1 1 0 110 2h-5v5a1 1 0 11-2 0v-5H4a1 1 0 110-2h5V4a1 1 0 011-1z" clipRule="evenodd" />
+                  </svg>
+                  创建工单
+                </Link>
               </div>
             </div>
-          </div>
-        </header>
-
-        {/* Content */}
-        <main className="flex-1 p-4 md:p-6 overflow-auto">
-          {/* Work orders table */}
-          <div className="bg-white rounded-lg shadow-sm">
-            <div className="p-4 border-b">
-              <h3 className="text-lg font-bold text-gray-900">工单列表</h3>
-            </div>
-            <div className="overflow-x-auto">
-              {loading ? (
-                <div className="p-8 text-center text-gray-500">加载中...</div>
-              ) : workOrders.length === 0 ? (
-                <div className="p-8 text-center text-gray-500">暂无工单数据</div>
-              ) : (
-                <table className="min-w-full divide-y divide-gray-200">
-                  <thead className="bg-gray-50">
-                    <tr>
-                      <th scope="col" className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                        工单编号
-                      </th>
-                      <th scope="col" className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                        产品
-                      </th>
-                      <th scope="col" className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                        数量
-                      </th>
-                      <th scope="col" className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                        客户
-                      </th>
-                      <th scope="col" className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                        状态
-                      </th>
-                      <th scope="col" className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                        计划开始
-                      </th>
-                      <th scope="col" className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                        截止时间
-                      </th>
-                      <th scope="col" className="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
-                        操作
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody className="bg-white divide-y divide-gray-200">
-                    {workOrders.map((order, index) => (
-                      <tr key={index} className="hover:bg-gray-50">
-                        <td className="px-4 py-3 whitespace-nowrap text-sm font-medium text-gray-900">
-                          {order.code}
-                        </td>
-                        <td className="px-4 py-3 whitespace-nowrap text-sm text-gray-500">
-                          {order.product?.name} ({order.product?.code})
-                        </td>
-                        <td className="px-4 py-3 whitespace-nowrap text-sm text-gray-500">
-                          {order.quantity}
-                        </td>
-                        <td className="px-4 py-3 whitespace-nowrap text-sm text-gray-500">
-                          {order.customer?.name || '-'}
-                        </td>
-                        <td className="px-4 py-3 whitespace-nowrap">
-                          <span className={`badge badge-${getStatusColor(order.status)}`}>
-                            {order.status}
-                          </span>
-                        </td>
-                        <td className="px-4 py-3 whitespace-nowrap text-sm text-gray-500">
-                          {order.startDate ? new Date(order.startDate).toLocaleDateString() : '-'}
-                        </td>
-                        <td className="px-4 py-3 whitespace-nowrap text-sm text-gray-500">
-                          {order.dueDate ? new Date(order.dueDate).toLocaleDateString() : '-'}
-                        </td>
-                        <td className="px-4 py-3 whitespace-nowrap text-right text-sm font-medium">
-                          <Link href={`/workorders/${order.id}`} className="text-primary-600 hover:text-primary-500 mr-3">
-                            查看
-                          </Link>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              )}
-            </div>
-          </div>
-        </main>
+          ) : (
+            <table className="min-w-full divide-y divide-gray-100">
+              <thead className="bg-gray-50">
+                <tr>
+                  <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    工单编号
+                  </th>
+                  <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    产品
+                  </th>
+                  <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    数量
+                  </th>
+                  <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    客户
+                  </th>
+                  <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    状态
+                  </th>
+                  <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    计划开始
+                  </th>
+                  <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    截止时间
+                  </th>
+                  <th scope="col" className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    操作
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="bg-white divide-y divide-gray-100">
+                {workOrders.map((order, index) => (
+                  <tr key={index} className="hover:bg-gray-50 transition-colors">
+                    <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
+                      {order.code}
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                      {order.product?.name} ({order.product?.code})
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                      {order.quantity}
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                      {order.customer?.name || '-'}
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <span className={`px-2.5 py-0.5 rounded-full text-xs font-medium ${getStatusColor(order.status)}`}>
+                        {order.status}
+                      </span>
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                      {order.startDate ? new Date(order.startDate).toLocaleDateString() : '-'}
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                      {order.dueDate ? new Date(order.dueDate).toLocaleDateString() : '-'}
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                      <Link href={`/workorders/${order.id}`} className="text-primary-600 hover:text-primary-900 mr-4 font-semibold">
+                        查看
+                      </Link>
+                      <button className="text-gray-400 hover:text-gray-600">
+                        <span className="sr-only">更多</span>
+                        <svg className="h-5 w-5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                          <path d="M10 6a2 2 0 110-4 2 2 0 010 4zM10 12a2 2 0 110-4 2 2 0 010 4zM10 18a2 2 0 110-4 2 2 0 010 4z" />
+                        </svg>
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </div>
       </div>
-    </div>
-  );
-};
-
-// 侧边栏导航组件
-const SidebarNav = () => {
-  return (
-    <div className="space-y-1">
-      <Link href="/dashboard" className="flex items-center px-3 py-2 text-sm font-medium rounded-md text-gray-700 hover:bg-gray-100">
-        <svg className="h-5 w-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
-        </svg>
-        仪表盘
-      </Link>
-      <Link href="/workorders" className="flex items-center px-3 py-2 text-sm font-medium rounded-md bg-primary-50 text-primary-700">
-        <svg className="h-5 w-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
-        </svg>
-        工单管理
-      </Link>
-      <Link href="/production" className="flex items-center px-3 py-2 text-sm font-medium rounded-md text-gray-700 hover:bg-gray-100">
-        <svg className="h-5 w-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
-        </svg>
-        生产管理
-      </Link>
-    </div>
+    </Layout>
   );
 };
 

@@ -1,7 +1,7 @@
 import { Injectable, OnModuleInit, OnModuleDestroy } from '@nestjs/common';
 import { PrismaClient } from '@prisma/client';
 // @ts-ignore
-import { PrismaClient as TenantPrismaClient } from '@prisma/tenant-client';
+import { PrismaClient as TenantPrismaClient } from '../generated/tenant-client';
 import { TenantContext } from '../common/context/tenant.context';
 
 @Injectable()

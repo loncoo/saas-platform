@@ -4,20 +4,29 @@ export declare class TenantAdminController {
     constructor(tenantAdminService: TenantAdminService);
     create(createTenantDto: CreateTenantDto): Promise<{
         id: string;
-        name: string;
         code: string;
-        status: string;
         schema_name: string;
+        name: string;
+        status: string;
         createdAt: Date;
         updatedAt: Date;
     }>;
     findAll(): Promise<{
         id: string;
-        name: string;
         code: string;
-        status: string;
         schema_name: string;
+        name: string;
+        status: string;
         createdAt: Date;
         updatedAt: Date;
     }[]>;
+    updateStatus(id: string, status: string): Promise<{
+        id: string;
+        code: string;
+        schema_name: string;
+        name: string;
+        status: string;
+        createdAt: Date;
+        updatedAt: Date;
+    }>;
 }

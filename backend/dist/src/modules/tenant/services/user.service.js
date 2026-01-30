@@ -9,22 +9,83 @@ var __metadata = (this && this.__metadata) || function (k, v) {
     if (typeof Reflect === "object" && typeof Reflect.metadata === "function") return Reflect.metadata(k, v);
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.UserService = void 0;
+exports.UserService = exports.UpdateUserDto = exports.CreateUserDto = void 0;
 const common_1 = require("@nestjs/common");
 const prisma_service_1 = require("../../../prisma/prisma.service");
+class CreateUserDto {
+}
+exports.CreateUserDto = CreateUserDto;
+class UpdateUserDto {
+}
+exports.UpdateUserDto = UpdateUserDto;
 let UserService = class UserService {
     constructor(prisma) {
         this.prisma = prisma;
     }
-    async findAllProducts() {
-        return this.prisma.tenantClient.product.findMany();
+    async create(data) {
+        try {
+            return await this.prisma.tenantClient.user.create({
+                data,
+            });
+        }
+        catch (error) {
+            if (error.code === 'P2002') {
+                throw new common_1.ConflictException('Username or Email already exists');
+            }
+            throw error;
+        }
     }
-    async createProduct(data) {
-        return this.prisma.tenantClient.product.create({
-            data: {
-                code: data.code,
-                name: data.name,
+    async findAll() {
+        return this.prisma.tenantClient.user.findMany({
+            include: {
+                employee: true,
+                roles: {
+                    include: {
+                        role: true,
+                    },
+                },
             },
+        });
+    }
+    async findOne(id) {
+        const user = await this.prisma.tenantClient.user.findUnique({
+            where: { id },
+            include: {
+                employee: true,
+                roles: {
+                    include: {
+                        role: true,
+                    },
+                },
+            },
+        });
+        if (!user) {
+            throw new common_1.NotFoundException(`User with ID ${id} not found`);
+        }
+        return user;
+    }
+    async update(id, data) {
+        return this.prisma.tenantClient.user.update({
+            where: { id },
+            data,
+        });
+    }
+    async remove(id) {
+        return this.prisma.tenantClient.user.delete({
+            where: { id },
+        });
+    }
+    async assignRoles(userId, roleIds) {
+        await this.findOne(userId);
+        await this.prisma.tenantClient.userRole.deleteMany({
+            where: { userId },
+        });
+        const userRoles = roleIds.map((roleId) => ({
+            userId,
+            roleId,
+        }));
+        return this.prisma.tenantClient.userRole.createMany({
+            data: userRoles,
         });
     }
 };

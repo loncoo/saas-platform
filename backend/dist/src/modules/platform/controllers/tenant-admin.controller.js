@@ -27,6 +27,9 @@ let TenantAdminController = class TenantAdminController {
     findAll() {
         return this.tenantAdminService.findAll();
     }
+    updateStatus(id, status) {
+        return this.tenantAdminService.updateStatus(id, status);
+    }
 };
 exports.TenantAdminController = TenantAdminController;
 __decorate([
@@ -46,6 +49,17 @@ __decorate([
     __metadata("design:paramtypes", []),
     __metadata("design:returntype", void 0)
 ], TenantAdminController.prototype, "findAll", null);
+__decorate([
+    (0, common_1.Patch)(':id/status'),
+    (0, nest_keycloak_connect_1.Roles)({ roles: ['admin'] }),
+    (0, swagger_1.ApiOperation)({ summary: 'Update tenant status (ACTIVE, SUSPENDED, ARCHIVED)' }),
+    (0, swagger_1.ApiBody)({ schema: { type: 'object', properties: { status: { type: 'string' } } } }),
+    __param(0, (0, common_1.Param)('id')),
+    __param(1, (0, common_1.Body)('status')),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [String, String]),
+    __metadata("design:returntype", void 0)
+], TenantAdminController.prototype, "updateStatus", null);
 exports.TenantAdminController = TenantAdminController = __decorate([
     (0, swagger_1.ApiTags)('Platform Admin'),
     (0, swagger_1.ApiBearerAuth)(),
