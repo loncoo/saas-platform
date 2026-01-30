@@ -9,7 +9,8 @@ import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, Responsive
 const Dashboard: NextPage = () => {
   const [loading, setLoading] = useState(true);
   const [stats, setStats] = useState<any>(null);
-  const [trend, setTrend] = useState<any[]>([]);
+  const [productionTrend, setProductionTrend] = useState<any[]>([]);
+  const [financialTrend, setFinancialTrend] = useState<any[]>([]);
 
   useEffect(() => {
     fetchDashboardData();
@@ -18,12 +19,14 @@ const Dashboard: NextPage = () => {
   const fetchDashboardData = async () => {
     try {
       setLoading(true);
-      const [statsRes, trendRes] = await Promise.all([
+      const [statsRes, prodTrendRes, finTrendRes] = await Promise.all([
           api.get('/tenant/analytics/dashboard'),
-          api.get('/tenant/analytics/production-trend')
+          api.get('/tenant/analytics/production-trend'),
+          api.get('/tenant/analytics/financial-trend')
       ]);
       setStats(statsRes.data.data || statsRes.data);
-      setTrend(trendRes.data.data || trendRes.data);
+      setProductionTrend(prodTrendRes.data.data || prodTrendRes.data);
+      setFinancialTrend(finTrendRes.data.data || finTrendRes.data);
     } catch (error) {
       console.error('Failed to fetch dashboard data', error);
     } finally {
@@ -64,9 +67,14 @@ const Dashboard: NextPage = () => {
                 </div>
                 <div>
                 <p className="text-sm font-medium text-gray-500">总工单</p>
-                <h3 className="text-2xl font-bold text-gray-900 mt-1 group-hover:text-primary-600 transition-colors">
-                    {stats?.workOrders?.total || 0}
-                </h3>
+                <div className="flex items-baseline justify-between">
+                    <h3 className="text-2xl font-bold text-gray-900 mt-1 group-hover:text-primary-600 transition-colors">
+                        {stats?.workOrders?.total || 0}
+                    </h3>
+                    <span className="text-xs text-gray-400">
+                        {stats?.production?.scrapRate || 0}% 废品率
+                    </span>
+                </div>
                 </div>
             </div>
         </Link>
@@ -112,8 +120,8 @@ const Dashboard: NextPage = () => {
                 <div className="p-3 rounded-lg bg-purple-50 text-purple-600">
                     <span className="text-2xl">📦</span>
                 </div>
-                <div className="text-sm font-medium text-red-500">
-                    库存预警: {stats?.inventory?.lowStock || 0}
+                <div className={`text-sm font-medium ${stats?.inventory?.outOfStock > 0 ? 'text-red-500' : 'text-green-500'}`}>
+                    缺货: {stats?.inventory?.outOfStock || 0}
                 </div>
                 </div>
                 <div>
@@ -189,6 +197,39 @@ const Dashboard: NextPage = () => {
           </div>
 
           {/* Charts */}
+          <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
+              <h3 className="text-lg font-bold text-gray-900 mb-4">生产趋势 (最近7天)</h3>
+              <div className="h-64">
+                <ResponsiveContainer width="100%" height="100%">
+                    <LineChart data={productionTrend}>
+                        <CartesianGrid strokeDasharray="3 3" />
+                        <XAxis dataKey="date" />
+                        <YAxis allowDecimals={false} />
+                        <Tooltip />
+                        <Legend />
+                        <Line type="monotone" dataKey="count" stroke="#8884d8" name="完工数量" />
+                    </LineChart>
+                </ResponsiveContainer>
+              </div>
+          </div>
+
+          <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
+              <h3 className="text-lg font-bold text-gray-900 mb-4">收支概览 (最近6个月)</h3>
+              <div className="h-64">
+                <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={financialTrend}>
+                        <CartesianGrid strokeDasharray="3 3" />
+                        <XAxis dataKey="date" />
+                        <YAxis />
+                        <Tooltip />
+                        <Legend />
+                        <Bar dataKey="sales" fill="#82ca9d" name="销售额" />
+                        <Bar dataKey="purchase" fill="#ffc658" name="采购额" />
+                    </BarChart>
+                </ResponsiveContainer>
+              </div>
+          </div>
+
           <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
               <h3 className="text-lg font-bold text-gray-900 mb-4">工单状态分布</h3>
               <div className="h-64">

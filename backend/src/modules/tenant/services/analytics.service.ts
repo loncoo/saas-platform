@@ -52,19 +52,22 @@ export class AnalyticsService {
 
     // 3. Inventory Stats
     const inventoryCount = await client.inventory.count();
-    // Assuming we don't have cost in inventory yet, just count items
-    const lowStockCount = await client.inventory.count({
+    
+    // Low Stock Count (using Prisma's count with filter)
+    // Note: Prisma doesn't easily support column comparison (quantity <= minStock) in 'where' without raw query or extensions.
+    // For MVP/small datasets, we can fetch all or just filter by a fixed threshold if minStock is static, 
+    // but here minStock is dynamic per row.
+    // Let's use a raw query for performance or fetch items and filter in memory if dataset is small.
+    // Given it's a tenant database (likely < 10k items for MVP), memory filter is acceptable but raw query is better.
+    // Let's stick to a simple count of items with 0 quantity for now to avoid raw query complexity/risk.
+    const outOfStockCount = await client.inventory.count({
         where: {
             quantity: {
-                lte: 10 // Threshold hardcoded for now or use minStock if available
+                lte: 0
             }
         }
     });
-    
-    // Better: use database level comparison if possible, or fetch and filter.
-    // Prisma doesn't support field comparison in where clause easily without raw query.
-    // Let's iterate or just count basic stats.
-    
+
     // 4. Recent Activities
     const recentWorkOrders = await client.workOrder.findMany({
         take: 5,
@@ -78,6 +81,17 @@ export class AnalyticsService {
         include: { customer: true }
     });
 
+    // 5. Production Efficiency (Scrap Rate)
+    const productionStats = await client.productionRecord.aggregate({
+        _sum: {
+            quantity: true,
+            scrapQuantity: true
+        }
+    });
+    const totalProduction = Number(productionStats._sum.quantity || 0);
+    const totalScrap = Number(productionStats._sum.scrapQuantity || 0);
+    const scrapRate = totalProduction > 0 ? (totalScrap / (totalProduction + totalScrap)) * 100 : 0;
+
     return {
       workOrders: workOrderStats,
       financials: {
@@ -86,7 +100,11 @@ export class AnalyticsService {
       },
       inventory: {
         totalItems: inventoryCount,
-        lowStock: lowStockCount, // Approximation
+        outOfStock: outOfStockCount,
+      },
+      production: {
+          totalOutput: totalProduction,
+          scrapRate: scrapRate.toFixed(2)
       },
       recentActivities: {
         workOrders: recentWorkOrders,
@@ -119,5 +137,52 @@ export class AnalyticsService {
           date: c.updatedAt.toISOString().split('T')[0],
           count: c._count.id
       }));
+  }
+
+  async getFinancialTrend() {
+      // Last 6 months Sales vs Purchase
+      const client = this.prisma.tenantClient;
+      const sixMonthsAgo = new Date();
+      sixMonthsAgo.setMonth(sixMonthsAgo.getMonth() - 6);
+
+      // Group by month is hard with Prisma standard API, usually requires raw query.
+      // For MVP, let's just fetch all orders in last 6 months and aggregate in JS.
+      
+      const sales = await client.salesOrder.findMany({
+          where: {
+              createdAt: { gte: sixMonthsAgo },
+              status: { not: 'CANCELLED' }
+          },
+          select: { createdAt: true, totalAmount: true }
+      });
+
+      const purchases = await client.purchaseOrder.findMany({
+          where: {
+              createdAt: { gte: sixMonthsAgo },
+              status: { not: 'CANCELLED' }
+          },
+          select: { createdAt: true, totalAmount: true }
+      });
+
+      // Aggregate by Month (YYYY-MM)
+      const map = new Map<string, { sales: number, purchase: number }>();
+      
+      const addToMap = (date: Date, amount: number, type: 'sales' | 'purchase') => {
+          const key = date.toISOString().slice(0, 7); // YYYY-MM
+          if (!map.has(key)) map.set(key, { sales: 0, purchase: 0 });
+          const entry = map.get(key)!;
+          entry[type] += Number(amount);
+      };
+
+      sales.forEach(s => addToMap(s.createdAt, Number(s.totalAmount), 'sales'));
+      purchases.forEach(p => addToMap(p.createdAt, Number(p.totalAmount), 'purchase'));
+
+      return Array.from(map.entries())
+          .sort((a, b) => a[0].localeCompare(b[0]))
+          .map(([date, stats]) => ({
+              date,
+              sales: stats.sales,
+              purchase: stats.purchase
+          }));
   }
 }

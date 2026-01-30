@@ -24,4 +24,12 @@ export class AnalyticsController {
   getProductionTrend() {
     return this.analyticsService.getProductionTrend();
   }
+
+  @Get('financial-trend')
+  @Roles({ roles: ['user', 'admin'] })
+  @ApiOperation({ summary: 'Get financial trend data (Sales vs Purchase)' })
+  @ApiHeader({ name: 'x-tenant-id', required: true })
+  getFinancialTrend() {
+    return this.analyticsService.getFinancialTrend();
+  }
 }
