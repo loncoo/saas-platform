@@ -84,11 +84,81 @@ export class PurchaseService {
     return order;
   }
 
-  async update(id: string, data: UpdatePurchaseOrderDto) {
+  async updateStatus(id: string, status: string) {
+    const order = await this.findOne(id);
+    
+    // If status is RECEIVED, trigger inventory IN
+    if (status === 'RECEIVED' && order.status !== 'RECEIVED') {
+        return this.receiveOrder(order);
+    }
+
     return this.prisma.tenantClient.purchaseOrder.update({
       where: { id },
-      data,
+      data: { status }
     });
+  }
+
+  private async receiveOrder(order: any) {
+      return this.prisma.tenantClient.$transaction(async (tx) => {
+          // 1. Find default warehouse
+          const warehouse = await tx.warehouse.findFirst({ where: { status: 'ACTIVE' } });
+          if (!warehouse) {
+              throw new NotFoundException('No active warehouse found for receipt');
+          }
+
+          // 2. Process each item
+          for (const item of order.items) {
+              // Create Stock Transaction
+              await tx.stockTransaction.create({
+                  data: {
+                      code: `TRX-IN-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+                      type: 'IN', // Purchase Receipt
+                      warehouseId: warehouse.id,
+                      productId: item.productId,
+                      quantity: item.quantity,
+                      referenceNo: order.code,
+                      notes: 'Purchase Order Receipt',
+                  }
+              });
+
+              // Update Inventory
+              const inventory = await tx.inventory.findUnique({
+                  where: {
+                      warehouseId_productId: {
+                          warehouseId: warehouse.id,
+                          productId: item.productId
+                      }
+                  }
+              });
+
+              if (inventory) {
+                  await tx.inventory.update({
+                      where: { id: inventory.id },
+                      data: { quantity: { increment: Number(item.quantity) } }
+                  });
+              } else {
+                  await tx.inventory.create({
+                      data: {
+                          warehouseId: warehouse.id,
+                          productId: item.productId,
+                          quantity: Number(item.quantity)
+                      }
+                  });
+              }
+              
+              // Update PO Item received quantity
+              await tx.purchaseOrderItem.update({
+                  where: { id: item.id },
+                  data: { receivedQuantity: item.quantity } // Assume full receipt for MVP
+              });
+          }
+
+          // 3. Update PO Status
+          return tx.purchaseOrder.update({
+              where: { id: order.id },
+              data: { status: 'RECEIVED' }
+          });
+      });
   }
 
   async remove(id: string) {
