@@ -33,12 +33,23 @@ export class SalesController {
     return this.salesService.findOne(id);
   }
 
+  @Patch(':id/status')
+  @Roles({ roles: ['user', 'admin'] })
+  @ApiOperation({ summary: 'Update sales order status' })
+  @ApiHeader({ name: 'x-tenant-id', required: true })
+  updateStatus(@Param('id') id: string, @Body('status') status: string) {
+    return this.salesService.updateStatus(id, status);
+  }
+
   @Patch(':id')
   @Roles({ roles: ['user', 'admin'] })
   @ApiOperation({ summary: 'Update sales order' })
   @ApiHeader({ name: 'x-tenant-id', required: true })
   update(@Param('id') id: string, @Body() updateDto: UpdateSalesOrderDto) {
-    return this.salesService.update(id, updateDto);
+    if (updateDto.status) {
+        return this.salesService.updateStatus(id, updateDto.status);
+    }
+    return { message: 'Only status update is fully supported via specific endpoint' };
   }
 
   @Delete(':id')
