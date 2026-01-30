@@ -78,10 +78,66 @@ let PurchaseService = class PurchaseService {
         }
         return order;
     }
-    async update(id, data) {
+    async updateStatus(id, status) {
+        const order = await this.findOne(id);
+        if (status === 'RECEIVED' && order.status !== 'RECEIVED') {
+            return this.receiveOrder(order);
+        }
         return this.prisma.tenantClient.purchaseOrder.update({
             where: { id },
-            data,
+            data: { status }
+        });
+    }
+    async receiveOrder(order) {
+        return this.prisma.tenantClient.$transaction(async (tx) => {
+            const warehouse = await tx.warehouse.findFirst({ where: { status: 'ACTIVE' } });
+            if (!warehouse) {
+                throw new common_1.NotFoundException('No active warehouse found for receipt');
+            }
+            for (const item of order.items) {
+                await tx.stockTransaction.create({
+                    data: {
+                        code: `TRX-IN-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+                        type: 'IN',
+                        warehouseId: warehouse.id,
+                        productId: item.productId,
+                        quantity: item.quantity,
+                        referenceNo: order.code,
+                        notes: 'Purchase Order Receipt',
+                    }
+                });
+                const inventory = await tx.inventory.findUnique({
+                    where: {
+                        warehouseId_productId: {
+                            warehouseId: warehouse.id,
+                            productId: item.productId
+                        }
+                    }
+                });
+                if (inventory) {
+                    await tx.inventory.update({
+                        where: { id: inventory.id },
+                        data: { quantity: { increment: Number(item.quantity) } }
+                    });
+                }
+                else {
+                    await tx.inventory.create({
+                        data: {
+                            warehouseId: warehouse.id,
+                            productId: item.productId,
+                            quantity: Number(item.quantity)
+                        }
+                    });
+                }
+                await tx.purchaseOrderItem.update({
+                    where: { id: item.id },
+                    data: { receivedQuantity: item.quantity }
+                });
+            }
+            return tx.purchaseOrder.update({
+                where: { id: order.id },
+                data: { status: 'RECEIVED' }
+            });
         });
     }
     async remove(id) {

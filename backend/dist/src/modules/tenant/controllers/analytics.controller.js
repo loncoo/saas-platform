@@ -24,6 +24,9 @@ let AnalyticsController = class AnalyticsController {
     getProductionTrend() {
         return this.analyticsService.getProductionTrend();
     }
+    getFinancialTrend() {
+        return this.analyticsService.getFinancialTrend();
+    }
 };
 exports.AnalyticsController = AnalyticsController;
 __decorate([
@@ -44,6 +47,15 @@ __decorate([
     __metadata("design:paramtypes", []),
     __metadata("design:returntype", void 0)
 ], AnalyticsController.prototype, "getProductionTrend", null);
+__decorate([
+    (0, common_1.Get)('financial-trend'),
+    (0, nest_keycloak_connect_1.Roles)({ roles: ['user', 'admin'] }),
+    (0, swagger_1.ApiOperation)({ summary: 'Get financial trend data (Sales vs Purchase)' }),
+    (0, swagger_1.ApiHeader)({ name: 'x-tenant-id', required: true }),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", []),
+    __metadata("design:returntype", void 0)
+], AnalyticsController.prototype, "getFinancialTrend", null);
 exports.AnalyticsController = AnalyticsController = __decorate([
     (0, swagger_1.ApiTags)('Tenant Analytics'),
     (0, swagger_1.ApiBearerAuth)(),

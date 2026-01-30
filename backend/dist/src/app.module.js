@@ -9,6 +9,8 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.AppModule = void 0;
 const common_1 = require("@nestjs/common");
 const config_1 = require("@nestjs/config");
+const cache_manager_1 = require("@nestjs/cache-manager");
+const redisStore = require("cache-manager-redis-store");
 const prisma_module_1 = require("./prisma/prisma.module");
 const platform_module_1 = require("./modules/platform/platform.module");
 const tenant_module_1 = require("./modules/tenant/tenant.module");
@@ -27,6 +29,16 @@ exports.AppModule = AppModule = __decorate([
         imports: [
             config_1.ConfigModule.forRoot({
                 isGlobal: true,
+            }),
+            cache_manager_1.CacheModule.registerAsync({
+                isGlobal: true,
+                imports: [config_1.ConfigModule],
+                useFactory: async (configService) => ({
+                    store: redisStore,
+                    url: configService.get('REDIS_URL') || 'redis://localhost:6379',
+                    ttl: 600,
+                }),
+                inject: [config_1.ConfigService],
             }),
             prisma_module_1.PrismaModule,
             platform_module_1.PlatformModule,

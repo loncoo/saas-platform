@@ -78,10 +78,54 @@ let SalesService = class SalesService {
         }
         return order;
     }
-    async update(id, data) {
+    async updateStatus(id, status) {
+        const order = await this.findOne(id);
+        if (status === 'SHIPPED' && order.status !== 'SHIPPED') {
+            return this.shipOrder(order);
+        }
         return this.prisma.tenantClient.salesOrder.update({
             where: { id },
-            data,
+            data: { status }
+        });
+    }
+    async shipOrder(order) {
+        return this.prisma.tenantClient.$transaction(async (tx) => {
+            const warehouse = await tx.warehouse.findFirst({ where: { status: 'ACTIVE' } });
+            if (!warehouse) {
+                throw new common_1.NotFoundException('No active warehouse found for shipment');
+            }
+            for (const item of order.items) {
+                const inventory = await tx.inventory.findUnique({
+                    where: {
+                        warehouseId_productId: {
+                            warehouseId: warehouse.id,
+                            productId: item.productId
+                        }
+                    }
+                });
+                if (!inventory || Number(inventory.quantity) < Number(item.quantity)) {
+                    throw new Error(`Insufficient stock for product ${item.product.code}`);
+                }
+                await tx.stockTransaction.create({
+                    data: {
+                        code: `TRX-OUT-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+                        type: 'OUT',
+                        warehouseId: warehouse.id,
+                        productId: item.productId,
+                        quantity: item.quantity,
+                        referenceNo: order.code,
+                        notes: 'Sales Order Shipment',
+                    }
+                });
+                await tx.inventory.update({
+                    where: { id: inventory.id },
+                    data: { quantity: { decrement: Number(item.quantity) } }
+                });
+            }
+            return tx.salesOrder.update({
+                where: { id: order.id },
+                data: { status: 'SHIPPED' }
+            });
         });
     }
     async remove(id) {

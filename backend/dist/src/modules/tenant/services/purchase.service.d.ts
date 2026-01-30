@@ -22,6 +22,7 @@ export declare class PurchaseService {
     create(data: CreatePurchaseOrderDto): Promise<any>;
     findAll(): Promise<any>;
     findOne(id: string): Promise<any>;
-    update(id: string, data: UpdatePurchaseOrderDto): Promise<any>;
+    updateStatus(id: string, status: string): Promise<any>;
+    private receiveOrder;
     remove(id: string): Promise<any>;
 }

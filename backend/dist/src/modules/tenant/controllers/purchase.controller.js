@@ -30,8 +30,14 @@ let PurchaseController = class PurchaseController {
     findOne(id) {
         return this.purchaseService.findOne(id);
     }
+    updateStatus(id, status) {
+        return this.purchaseService.updateStatus(id, status);
+    }
     update(id, updateDto) {
-        return this.purchaseService.update(id, updateDto);
+        if (updateDto.status) {
+            return this.purchaseService.updateStatus(id, updateDto.status);
+        }
+        return { message: 'Only status update is fully supported via specific endpoint' };
     }
     remove(id) {
         return this.purchaseService.remove(id);
@@ -67,6 +73,17 @@ __decorate([
     __metadata("design:paramtypes", [String]),
     __metadata("design:returntype", void 0)
 ], PurchaseController.prototype, "findOne", null);
+__decorate([
+    (0, common_1.Patch)(':id/status'),
+    (0, nest_keycloak_connect_1.Roles)({ roles: ['user', 'admin'] }),
+    (0, swagger_1.ApiOperation)({ summary: 'Update purchase order status' }),
+    (0, swagger_1.ApiHeader)({ name: 'x-tenant-id', required: true }),
+    __param(0, (0, common_1.Param)('id')),
+    __param(1, (0, common_1.Body)('status')),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [String, String]),
+    __metadata("design:returntype", void 0)
+], PurchaseController.prototype, "updateStatus", null);
 __decorate([
     (0, common_1.Patch)(':id'),
     (0, nest_keycloak_connect_1.Roles)({ roles: ['user', 'admin'] }),

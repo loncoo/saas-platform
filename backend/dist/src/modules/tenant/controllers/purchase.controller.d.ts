@@ -5,6 +5,9 @@ export declare class PurchaseController {
     create(createDto: CreatePurchaseOrderDto): Promise<any>;
     findAll(): Promise<any>;
     findOne(id: string): Promise<any>;
-    update(id: string, updateDto: UpdatePurchaseOrderDto): Promise<any>;
+    updateStatus(id: string, status: string): Promise<any>;
+    update(id: string, updateDto: UpdatePurchaseOrderDto): Promise<any> | {
+        message: string;
+    };
     remove(id: string): Promise<any>;
 }

@@ -5,6 +5,9 @@ export declare class SalesController {
     create(createDto: CreateSalesOrderDto): Promise<any>;
     findAll(): Promise<any>;
     findOne(id: string): Promise<any>;
-    update(id: string, updateDto: UpdateSalesOrderDto): Promise<any>;
+    updateStatus(id: string, status: string): Promise<any>;
+    update(id: string, updateDto: UpdateSalesOrderDto): Promise<any> | {
+        message: string;
+    };
     remove(id: string): Promise<any>;
 }

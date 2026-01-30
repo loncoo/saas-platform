@@ -21,12 +21,14 @@ let ProductionRecordService = class ProductionRecordService {
     }
     async create(data) {
         const task = await this.prisma.tenantClient.workOrderTask.findUnique({
-            where: { id: data.taskId }
+            where: { id: data.taskId },
+            include: { workOrder: true }
         });
         if (!task)
             throw new common_1.NotFoundException('Task not found');
         if (task.workOrderId !== data.workOrderId)
             throw new common_1.BadRequestException('Task does not belong to this Work Order');
+        const workOrder = task.workOrder;
         return this.prisma.tenantClient.$transaction(async (tx) => {
             const record = await tx.productionRecord.create({
                 data: {
@@ -49,6 +51,94 @@ let ProductionRecordService = class ProductionRecordService {
                         startTime: new Date()
                     }
                 });
+            }
+            const allTasks = await tx.workOrderTask.findMany({
+                where: { workOrderId: workOrder.id },
+                orderBy: { sequence: 'desc' },
+                take: 1
+            });
+            const isLastTask = allTasks.length > 0 && allTasks[0].id === task.id;
+            if (isLastTask) {
+                const warehouse = await tx.warehouse.findFirst({ where: { status: 'ACTIVE' } });
+                if (!warehouse) {
+                    throw new common_1.BadRequestException('No active warehouse found for inventory update');
+                }
+                await tx.stockTransaction.create({
+                    data: {
+                        code: `TRX-IN-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+                        type: 'IN',
+                        warehouseId: warehouse.id,
+                        productId: workOrder.productId,
+                        quantity: data.quantity,
+                        referenceNo: workOrder.code,
+                        notes: 'Production Finished via Work Order',
+                    }
+                });
+                const inventory = await tx.inventory.findUnique({
+                    where: {
+                        warehouseId_productId: {
+                            warehouseId: warehouse.id,
+                            productId: workOrder.productId
+                        }
+                    }
+                });
+                if (inventory) {
+                    await tx.inventory.update({
+                        where: { id: inventory.id },
+                        data: { quantity: { increment: Number(data.quantity) } }
+                    });
+                }
+                else {
+                    await tx.inventory.create({
+                        data: {
+                            warehouseId: warehouse.id,
+                            productId: workOrder.productId,
+                            quantity: Number(data.quantity)
+                        }
+                    });
+                }
+                if (workOrder.bomId) {
+                    const bomItems = await tx.bomItem.findMany({
+                        where: { bomId: workOrder.bomId }
+                    });
+                    for (const item of bomItems) {
+                        const consumedQty = Number(item.quantity) * Number(data.quantity);
+                        await tx.stockTransaction.create({
+                            data: {
+                                code: `TRX-OUT-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+                                type: 'OUT',
+                                warehouseId: warehouse.id,
+                                productId: item.itemId,
+                                quantity: consumedQty,
+                                referenceNo: workOrder.code,
+                                notes: 'Backflush Consumption',
+                            }
+                        });
+                        const matInventory = await tx.inventory.findUnique({
+                            where: {
+                                warehouseId_productId: {
+                                    warehouseId: warehouse.id,
+                                    productId: item.itemId
+                                }
+                            }
+                        });
+                        if (matInventory) {
+                            await tx.inventory.update({
+                                where: { id: matInventory.id },
+                                data: { quantity: { decrement: consumedQty } }
+                            });
+                        }
+                        else {
+                            await tx.inventory.create({
+                                data: {
+                                    warehouseId: warehouse.id,
+                                    productId: item.itemId,
+                                    quantity: -consumedQty
+                                }
+                            });
+                        }
+                    }
+                }
             }
             return record;
         });

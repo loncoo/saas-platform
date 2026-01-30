@@ -1,11 +1,22 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Inject } from '@nestjs/common';
+import { CACHE_MANAGER } from '@nestjs/cache-manager';
+import { Cache } from 'cache-manager';
 import { PrismaService } from '../../../prisma/prisma.service';
+import { TenantContext } from '../../../common/context/tenant.context';
 
 @Injectable()
 export class AnalyticsService {
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private prisma: PrismaService,
+    @Inject(CACHE_MANAGER) private cacheManager: Cache
+  ) {}
 
   async getDashboardStats() {
+    const schema = TenantContext.getSchemaName() || 'public';
+    const cacheKey = `analytics:${schema}:dashboard`;
+    const cached = await this.cacheManager.get(cacheKey);
+    if (cached) return cached;
+
     const client = this.prisma.tenantClient;
 
     // 1. Work Order Stats
@@ -92,7 +103,7 @@ export class AnalyticsService {
     const totalScrap = Number(productionStats._sum.scrapQuantity || 0);
     const scrapRate = totalProduction > 0 ? (totalScrap / (totalProduction + totalScrap)) * 100 : 0;
 
-    return {
+    const result = {
       workOrders: workOrderStats,
       financials: {
         sales: Number(salesTotal._sum.totalAmount || 0),
@@ -111,9 +122,17 @@ export class AnalyticsService {
         sales: recentSales,
       }
     };
+
+    await this.cacheManager.set(cacheKey, result);
+    return result;
   }
 
   async getProductionTrend() {
+      const schema = TenantContext.getSchemaName() || 'public';
+      const cacheKey = `analytics:${schema}:production_trend`;
+      const cached = await this.cacheManager.get(cacheKey);
+      if (cached) return cached;
+
       // Get last 7 days completed work orders
       const client = this.prisma.tenantClient;
       const sevenDaysAgo = new Date();
@@ -133,13 +152,21 @@ export class AnalyticsService {
       });
       
       // Transform for chart
-      return completed.map(c => ({
+      const result = completed.map(c => ({
           date: c.updatedAt.toISOString().split('T')[0],
           count: c._count.id
       }));
+
+      await this.cacheManager.set(cacheKey, result);
+      return result;
   }
 
   async getFinancialTrend() {
+      const schema = TenantContext.getSchemaName() || 'public';
+      const cacheKey = `analytics:${schema}:financial_trend`;
+      const cached = await this.cacheManager.get(cacheKey);
+      if (cached) return cached;
+
       // Last 6 months Sales vs Purchase
       const client = this.prisma.tenantClient;
       const sixMonthsAgo = new Date();
@@ -177,12 +204,15 @@ export class AnalyticsService {
       sales.forEach(s => addToMap(s.createdAt, Number(s.totalAmount), 'sales'));
       purchases.forEach(p => addToMap(p.createdAt, Number(p.totalAmount), 'purchase'));
 
-      return Array.from(map.entries())
+      const result = Array.from(map.entries())
           .sort((a, b) => a[0].localeCompare(b[0]))
           .map(([date, stats]) => ({
               date,
               sales: stats.sales,
               purchase: stats.purchase
           }));
+
+      await this.cacheManager.set(cacheKey, result);
+      return result;
   }
 }
