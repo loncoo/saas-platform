@@ -45,7 +45,7 @@ model Employee {
   code         String     @unique // Employee ID/Badge Number
   name         String
   email        String?
-  userId       String?    // Link to public.users.id
+  userId       String?    @unique // Link to public.users.id
   departmentId String?
   department   Department? @relation(fields: [departmentId], references: [id])
   jobTitle     String?
@@ -156,6 +156,8 @@ model WorkOrder {
   
   tasks       WorkOrderTask[]
   productionPlanItems ProductionPlanItem[]
+  productionRecords ProductionRecord[]
+  inspections       QualityInspection[]
   
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
@@ -204,9 +206,6 @@ model ProductionPlan {
   
   items       ProductionPlanItem[]
   
-  productionRecords ProductionRecord[]
-  inspections       QualityInspection[]
-
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
