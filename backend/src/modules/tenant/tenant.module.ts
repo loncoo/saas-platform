@@ -17,17 +17,23 @@ import { ProductionPlanController } from './controllers/production-plan.controll
 import { ProductionPlanService } from './services/production-plan.service';
 import { WorkstationController } from './controllers/workstation.controller';
 import { WorkstationService } from './services/workstation.service';
+import { ProductionRecordController } from './controllers/production-record.controller';
+import { ProductionRecordService } from './services/production-record.service';
+import { QualityInspectionController } from './controllers/quality-inspection.controller';
+import { QualityInspectionService } from './services/quality-inspection.service';
 
 @Module({
   controllers: [
       ProductController, DepartmentController, EmployeeController, 
       BomController, ProcessRouteController, CustomerController,
-      WorkOrderController, ProductionPlanController, WorkstationController
+      WorkOrderController, ProductionPlanController, WorkstationController,
+      ProductionRecordController, QualityInspectionController
   ],
   providers: [
       ProductService, DepartmentService, EmployeeService, 
       BomService, ProcessRouteService, CustomerService,
-      WorkOrderService, ProductionPlanService, WorkstationService
+      WorkOrderService, ProductionPlanService, WorkstationService,
+      ProductionRecordService, QualityInspectionService
   ]
 })
 export class TenantModule {}

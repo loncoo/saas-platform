@@ -50,6 +50,8 @@ model Employee {
   department   Department? @relation(fields: [departmentId], references: [id])
   jobTitle     String?
   workOrderTasks WorkOrderTask[]
+  productionRecords ProductionRecord[]
+  inspections       QualityInspection[]
 
   createdAt    DateTime   @default(now())
   updatedAt    DateTime   @updatedAt
@@ -183,6 +185,8 @@ model WorkOrderTask {
   startTime   DateTime?
   endTime     DateTime?
   
+  productionRecords ProductionRecord[]
+
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
 
@@ -200,10 +204,59 @@ model ProductionPlan {
   
   items       ProductionPlanItem[]
   
+  productionRecords ProductionRecord[]
+  inspections       QualityInspection[]
+
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
   @@map("production_plans")
+}
+
+model ProductionRecord {
+  id          String         @id @default(uuid())
+  workOrderId String
+  workOrder   WorkOrder      @relation(fields: [workOrderId], references: [id])
+  taskId      String
+  task        WorkOrderTask  @relation(fields: [taskId], references: [id])
+  
+  employeeId  String?
+  employee    Employee?      @relation(fields: [employeeId], references: [id])
+  
+  workstationId String?
+  workstation   Workstation? @relation(fields: [workstationId], references: [id])
+  
+  quantity    Decimal        // Good quantity
+  scrapQuantity Decimal      @default(0) // Scrap quantity
+  
+  startTime   DateTime?
+  endTime     DateTime?
+  duration    Int?           // Seconds
+  
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+
+  @@map("production_records")
+}
+
+model QualityInspection {
+  id          String         @id @default(uuid())
+  code        String         @unique
+  workOrderId String
+  workOrder   WorkOrder      @relation(fields: [workOrderId], references: [id])
+  
+  type        String         // INCOMING, PROCESS, FINAL
+  status      String         @default("PENDING") // PENDING, PASSED, FAILED
+  
+  inspectorId String?
+  inspector   Employee?      @relation(fields: [inspectorId], references: [id])
+  
+  result      String?        // JSON or Text detail
+  
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+
+  @@map("quality_inspections")
 }
 
 model ProductionPlanItem {
@@ -233,6 +286,8 @@ model Workstation {
   departmentId String?
   department   Department? @relation(fields: [departmentId], references: [id])
   
+  productionRecords ProductionRecord[]
+
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
