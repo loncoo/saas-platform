@@ -33,6 +33,7 @@ model Department {
   parent    Department? @relation("DeptHierarchy", fields: [parentId], references: [id])
   children  Department[] @relation("DeptHierarchy")
   employees Employee[]
+  workstations Workstation[]
   createdAt DateTime    @default(now())
   updatedAt DateTime    @updatedAt
 
@@ -152,6 +153,7 @@ model WorkOrder {
   dueDate     DateTime?
   
   tasks       WorkOrderTask[]
+  productionPlanItems ProductionPlanItem[]
   
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
@@ -185,4 +187,54 @@ model WorkOrderTask {
   updatedAt   DateTime  @updatedAt
 
   @@map("work_order_tasks")
+}
+
+model ProductionPlan {
+  id          String   @id @default(uuid())
+  code        String   @unique
+  name        String
+  status      String   @default("DRAFT") // DRAFT, PUBLISHED, COMPLETED
+  
+  startDate   DateTime
+  endDate     DateTime
+  
+  items       ProductionPlanItem[]
+  
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("production_plans")
+}
+
+model ProductionPlanItem {
+  id          String         @id @default(uuid())
+  planId      String
+  plan        ProductionPlan @relation(fields: [planId], references: [id], onDelete: Cascade)
+  
+  workOrderId String
+  workOrder   WorkOrder      @relation(fields: [workOrderId], references: [id])
+  
+  scheduledStartDate DateTime
+  scheduledEndDate   DateTime
+  
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+
+  @@map("production_plan_items")
+}
+
+model Workstation {
+  id          String   @id @default(uuid())
+  code        String   @unique
+  name        String
+  type        String?  // e.g. ASSEMBLY, PAINTING, CNC
+  status      String   @default("ACTIVE") // ACTIVE, MAINTENANCE, INACTIVE
+  
+  departmentId String?
+  department   Department? @relation(fields: [departmentId], references: [id])
+  
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("workstations")
 }

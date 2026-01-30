@@ -13,17 +13,21 @@ import { CustomerController } from './controllers/customer.controller';
 import { CustomerService } from './services/customer.service';
 import { WorkOrderController } from './controllers/work-order.controller';
 import { WorkOrderService } from './services/work-order.service';
+import { ProductionPlanController } from './controllers/production-plan.controller';
+import { ProductionPlanService } from './services/production-plan.service';
+import { WorkstationController } from './controllers/workstation.controller';
+import { WorkstationService } from './services/workstation.service';
 
 @Module({
   controllers: [
       ProductController, DepartmentController, EmployeeController, 
       BomController, ProcessRouteController, CustomerController,
-      WorkOrderController
+      WorkOrderController, ProductionPlanController, WorkstationController
   ],
   providers: [
       ProductService, DepartmentService, EmployeeService, 
       BomService, ProcessRouteService, CustomerService,
-      WorkOrderService
+      WorkOrderService, ProductionPlanService, WorkstationService
   ]
 })
 export class TenantModule {}
