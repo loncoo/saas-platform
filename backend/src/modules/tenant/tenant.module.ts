@@ -9,9 +9,21 @@ import { BomController } from './controllers/bom.controller';
 import { BomService } from './services/bom.service';
 import { ProcessRouteController } from './controllers/process-route.controller';
 import { ProcessRouteService } from './services/process-route.service';
+import { CustomerController } from './controllers/customer.controller';
+import { CustomerService } from './services/customer.service';
+import { WorkOrderController } from './controllers/work-order.controller';
+import { WorkOrderService } from './services/work-order.service';
 
 @Module({
-  controllers: [ProductController, DepartmentController, EmployeeController, BomController, ProcessRouteController],
-  providers: [ProductService, DepartmentService, EmployeeService, BomService, ProcessRouteService]
+  controllers: [
+      ProductController, DepartmentController, EmployeeController, 
+      BomController, ProcessRouteController, CustomerController,
+      WorkOrderController
+  ],
+  providers: [
+      ProductService, DepartmentService, EmployeeService, 
+      BomService, ProcessRouteService, CustomerService,
+      WorkOrderService
+  ]
 })
 export class TenantModule {}

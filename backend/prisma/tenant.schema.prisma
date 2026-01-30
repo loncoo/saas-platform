@@ -18,6 +18,7 @@ model Product {
   bomsAsParent Bom[]    @relation("BomParent")
   bomsAsChild  BomItem[] @relation("BomComponent")
   processRoutes ProcessRoute[]
+  workOrders   WorkOrder[]
 
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
@@ -47,6 +48,8 @@ model Employee {
   departmentId String?
   department   Department? @relation(fields: [departmentId], references: [id])
   jobTitle     String?
+  workOrderTasks WorkOrderTask[]
+
   createdAt    DateTime   @default(now())
   updatedAt    DateTime   @updatedAt
 
@@ -61,6 +64,7 @@ model Bom {
   isDefault   Boolean  @default(false)
   status      String   @default("DRAFT") // DRAFT, ACTIVE, ARCHIVED
   items       BomItem[]
+  workOrders  WorkOrder[]
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
@@ -91,6 +95,7 @@ model ProcessRoute {
   isDefault   Boolean  @default(false)
   status      String   @default("DRAFT") // DRAFT, ACTIVE, ARCHIVED
   nodes       ProcessRouteNode[]
+  workOrders  WorkOrder[]
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
@@ -111,4 +116,73 @@ model ProcessRouteNode {
   updatedAt      DateTime     @updatedAt
 
   @@map("process_route_nodes")
+}
+
+model Customer {
+  id          String   @id @default(uuid())
+  code        String   @unique
+  name        String
+  contactPerson String?
+  email       String?
+  phone       String?
+  address     String?
+  workOrders  WorkOrder[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("customers")
+}
+
+model WorkOrder {
+  id          String   @id @default(uuid())
+  code        String   @unique
+  productId   String
+  product     Product  @relation(fields: [productId], references: [id])
+  bomId       String?
+  bom         Bom?     @relation(fields: [bomId], references: [id])
+  routeId     String?
+  route       ProcessRoute? @relation(fields: [routeId], references: [id])
+  customerId  String?
+  customer    Customer? @relation(fields: [customerId], references: [id])
+  
+  quantity    Decimal
+  status      String   @default("DRAFT") // DRAFT, PLANNED, RELEASED, IN_PROGRESS, COMPLETED, CANCELLED
+  
+  startDate   DateTime?
+  dueDate     DateTime?
+  
+  tasks       WorkOrderTask[]
+  
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("work_orders")
+}
+
+model WorkOrderTask {
+  id          String    @id @default(uuid())
+  workOrderId String
+  workOrder   WorkOrder @relation(fields: [workOrderId], references: [id], onDelete: Cascade)
+  
+  sequence    Int
+  name        String
+  description String?
+  
+  // Copied from RouteNode for history/snapshot
+  workstationId   String? 
+  workstationType String?
+  standardTime    Int // Seconds
+  
+  status      String    @default("PENDING") // PENDING, READY, IN_PROGRESS, PAUSED, COMPLETED
+  
+  assignedToId String?
+  assignedTo   Employee? @relation(fields: [assignedToId], references: [id])
+  
+  startTime   DateTime?
+  endTime     DateTime?
+  
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@map("work_order_tasks")
 }

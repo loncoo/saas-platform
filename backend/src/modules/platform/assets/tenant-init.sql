@@ -93,6 +93,59 @@ CREATE TABLE "process_route_nodes" (
     CONSTRAINT "process_route_nodes_pkey" PRIMARY KEY ("id")
 );
 
+-- CreateTable
+CREATE TABLE "customers" (
+    "id" TEXT NOT NULL,
+    "code" TEXT NOT NULL,
+    "name" TEXT NOT NULL,
+    "contactPerson" TEXT,
+    "email" TEXT,
+    "phone" TEXT,
+    "address" TEXT,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" TIMESTAMP(3) NOT NULL,
+
+    CONSTRAINT "customers_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "work_orders" (
+    "id" TEXT NOT NULL,
+    "code" TEXT NOT NULL,
+    "productId" TEXT NOT NULL,
+    "bomId" TEXT,
+    "routeId" TEXT,
+    "customerId" TEXT,
+    "quantity" DECIMAL(65,30) NOT NULL,
+    "status" TEXT NOT NULL DEFAULT 'DRAFT',
+    "startDate" TIMESTAMP(3),
+    "dueDate" TIMESTAMP(3),
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" TIMESTAMP(3) NOT NULL,
+
+    CONSTRAINT "work_orders_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "work_order_tasks" (
+    "id" TEXT NOT NULL,
+    "workOrderId" TEXT NOT NULL,
+    "sequence" INTEGER NOT NULL,
+    "name" TEXT NOT NULL,
+    "description" TEXT,
+    "workstationId" TEXT,
+    "workstationType" TEXT,
+    "standardTime" INTEGER NOT NULL,
+    "status" TEXT NOT NULL DEFAULT 'PENDING',
+    "assignedToId" TEXT,
+    "startTime" TIMESTAMP(3),
+    "endTime" TIMESTAMP(3),
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" TIMESTAMP(3) NOT NULL,
+
+    CONSTRAINT "work_order_tasks_pkey" PRIMARY KEY ("id")
+);
+
 -- CreateIndex
 CREATE UNIQUE INDEX "products_code_key" ON "products"("code");
 
@@ -101,6 +154,12 @@ CREATE UNIQUE INDEX "employees_code_key" ON "employees"("code");
 
 -- CreateIndex
 CREATE UNIQUE INDEX "process_routes_code_key" ON "process_routes"("code");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "customers_code_key" ON "customers"("code");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "work_orders_code_key" ON "work_orders"("code");
 
 -- AddForeignKey
 ALTER TABLE "departments" ADD CONSTRAINT "departments_parentId_fkey" FOREIGN KEY ("parentId") REFERENCES "departments"("id") ON DELETE SET NULL ON UPDATE CASCADE;
@@ -122,4 +181,22 @@ ALTER TABLE "process_routes" ADD CONSTRAINT "process_routes_productId_fkey" FORE
 
 -- AddForeignKey
 ALTER TABLE "process_route_nodes" ADD CONSTRAINT "process_route_nodes_routeId_fkey" FOREIGN KEY ("routeId") REFERENCES "process_routes"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "work_orders" ADD CONSTRAINT "work_orders_productId_fkey" FOREIGN KEY ("productId") REFERENCES "products"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "work_orders" ADD CONSTRAINT "work_orders_bomId_fkey" FOREIGN KEY ("bomId") REFERENCES "boms"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "work_orders" ADD CONSTRAINT "work_orders_routeId_fkey" FOREIGN KEY ("routeId") REFERENCES "process_routes"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "work_orders" ADD CONSTRAINT "work_orders_customerId_fkey" FOREIGN KEY ("customerId") REFERENCES "customers"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "work_order_tasks" ADD CONSTRAINT "work_order_tasks_workOrderId_fkey" FOREIGN KEY ("workOrderId") REFERENCES "work_orders"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "work_order_tasks" ADD CONSTRAINT "work_order_tasks_assignedToId_fkey" FOREIGN KEY ("assignedToId") REFERENCES "employees"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
