@@ -23,6 +23,8 @@ model Tenant {
   updatedAt   DateTime @updatedAt
 
   users User[]
+  subscriptions TenantSubscription[]
+  bills Bill[]
 
   // @@schema("public") // Remove schema annotation
   @@map("tenants")
@@ -39,6 +41,65 @@ model User {
 
   // @@schema("public") // Remove schema annotation
   @@map("users")
+}
+
+// --------------------------------------------------------
+// Subscription & Billing Models
+// --------------------------------------------------------
+
+model SubscriptionPlan {
+  id          String   @id @default(uuid())
+  name        String   @unique
+  description String
+  price       Decimal  @db.Decimal(10, 2)
+  period      String   // MONTHLY, QUARTERLY, YEARLY
+  features    Json
+  status      String   @default("ACTIVE")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  subscriptions TenantSubscription[]
+
+  // @@schema("public") // Remove schema annotation
+  @@map("subscription_plans")
+}
+
+model TenantSubscription {
+  id            String            @id @default(uuid())
+  tenantId      String
+  tenant        Tenant            @relation(fields: [tenantId], references: [id])
+  planId        String
+  plan          SubscriptionPlan  @relation(fields: [planId], references: [id])
+  startDate     DateTime
+  endDate       DateTime
+  status        String            @default("ACTIVE") // ACTIVE, EXPIRED, CANCELLED
+  autoRenew     Boolean           @default(true)
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
+
+  bill          Bill?
+
+  // @@schema("public") // Remove schema annotation
+  @@map("tenant_subscriptions")
+}
+
+model Bill {
+  id              String            @id @default(uuid())
+  tenantId        String
+  tenant          Tenant            @relation(fields: [tenantId], references: [id])
+  subscriptionId  String            @unique
+  subscription    TenantSubscription @relation(fields: [subscriptionId], references: [id])
+  amount          Decimal           @db.Decimal(10, 2)
+  billingPeriod   String
+  dueDate         DateTime
+  status          String            @default("PENDING") // PENDING, PAID, OVERDUE
+  paymentMethod   String?
+  transactionId   String?
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+
+  // @@schema("public") // Remove schema annotation
+  @@map("bills")
 }
 
 // --------------------------------------------------------

@@ -10,13 +10,15 @@ exports.PlatformModule = void 0;
 const common_1 = require("@nestjs/common");
 const tenant_admin_controller_1 = require("./controllers/tenant-admin.controller");
 const tenant_admin_service_1 = require("./services/tenant-admin.service");
+const subscription_controller_1 = require("./controllers/subscription.controller");
+const subscription_service_1 = require("./services/subscription.service");
 let PlatformModule = class PlatformModule {
 };
 exports.PlatformModule = PlatformModule;
 exports.PlatformModule = PlatformModule = __decorate([
     (0, common_1.Module)({
-        controllers: [tenant_admin_controller_1.TenantAdminController],
-        providers: [tenant_admin_service_1.TenantAdminService]
+        controllers: [tenant_admin_controller_1.TenantAdminController, subscription_controller_1.SubscriptionController],
+        providers: [tenant_admin_service_1.TenantAdminService, subscription_service_1.SubscriptionService]
     })
 ], PlatformModule);
 //# sourceMappingURL=platform.module.js.map

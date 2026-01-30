@@ -41,6 +41,8 @@ import { AnalyticsController } from './controllers/analytics.controller';
 import { AnalyticsService } from './services/analytics.service';
 import { PermissionController } from './controllers/permission.controller';
 import { PermissionService } from './services/permission.service';
+import { AuditController } from './controllers/audit.controller';
+import { AuditService } from './services/audit.service';
 
 @Module({
   controllers: [
@@ -52,7 +54,7 @@ import { PermissionService } from './services/permission.service';
       WarehouseController, InventoryController,
       SupplierController, OutsourcingController,
       PurchaseController, SalesController,
-      AnalyticsController
+      AnalyticsController, AuditController
   ],
   providers: [
       ProductService, DepartmentService, EmployeeService, 
@@ -63,7 +65,7 @@ import { PermissionService } from './services/permission.service';
       WarehouseService, InventoryService,
       SupplierService, OutsourcingService,
       PurchaseService, SalesService,
-      AnalyticsService
+      AnalyticsService, AuditService
   ]
 })
 export class TenantModule {}

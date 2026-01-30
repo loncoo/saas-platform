@@ -36,9 +36,8 @@ async function main() {
     if (!user) {
         user = await prisma.user.create({
             data: {
-                username: 'admin',
                 email: adminEmail,
-                passwordHash: adminPassword,
+                password: adminPassword,
                 tenantId: tenant.id,
             },
         });

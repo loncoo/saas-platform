@@ -50,6 +50,8 @@ const analytics_controller_1 = require("./controllers/analytics.controller");
 const analytics_service_1 = require("./services/analytics.service");
 const permission_controller_1 = require("./controllers/permission.controller");
 const permission_service_1 = require("./services/permission.service");
+const audit_controller_1 = require("./controllers/audit.controller");
+const audit_service_1 = require("./services/audit.service");
 let TenantModule = class TenantModule {
 };
 exports.TenantModule = TenantModule;
@@ -64,7 +66,7 @@ exports.TenantModule = TenantModule = __decorate([
             warehouse_controller_1.WarehouseController, inventory_controller_1.InventoryController,
             supplier_controller_1.SupplierController, outsourcing_controller_1.OutsourcingController,
             purchase_controller_1.PurchaseController, sales_controller_1.SalesController,
-            analytics_controller_1.AnalyticsController
+            analytics_controller_1.AnalyticsController, audit_controller_1.AuditController
         ],
         providers: [
             product_service_1.ProductService, department_service_1.DepartmentService, employee_service_1.EmployeeService,
@@ -75,7 +77,7 @@ exports.TenantModule = TenantModule = __decorate([
             warehouse_service_1.WarehouseService, inventory_service_1.InventoryService,
             supplier_service_1.SupplierService, outsourcing_service_1.OutsourcingService,
             purchase_service_1.PurchaseService, sales_service_1.SalesService,
-            analytics_service_1.AnalyticsService
+            analytics_service_1.AnalyticsService, audit_service_1.AuditService
         ]
     })
 ], TenantModule);

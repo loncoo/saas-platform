@@ -12,12 +12,12 @@ export declare class TenantAdminService {
     createTenant(dto: CreateTenantDto): Promise<Tenant>;
     updateStatus(id: string, status: string): Promise<Tenant>;
     findAll(): Promise<{
-        id: string;
-        code: string;
-        schema_name: string;
         name: string;
+        id: string;
         status: string;
         createdAt: Date;
         updatedAt: Date;
+        code: string;
+        schema_name: string;
     }[]>;
 }

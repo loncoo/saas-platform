@@ -6,24 +6,20 @@ export declare class AuthController {
     login(loginDto: LoginDto): Promise<any>;
     getProfile(user: any): Promise<{
         tenant: {
-            id: string;
-            code: string;
-            schema_name: string;
             name: string;
+            id: string;
             status: string;
             createdAt: Date;
             updatedAt: Date;
+            code: string;
+            schema_name: string;
         };
     } & {
         id: string;
-        name: string | null;
-        status: string;
         createdAt: Date;
         updatedAt: Date;
-        username: string;
+        tenantId: string;
         email: string;
-        employeeId: string | null;
-        passwordHash: string | null;
-        tenantId: string | null;
+        password: string;
     }>;
 }
