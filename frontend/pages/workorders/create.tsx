@@ -1,22 +1,64 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import type { NextPage } from 'next';
 import Head from 'next/head';
 import Link from 'next/link';
+import { useRouter } from 'next/router';
+import api from '../../lib/api';
+import { useTenantStore } from '../../stores/tenantStore';
+
+interface Product {
+  id: string;
+  code: string;
+  name: string;
+}
+
+interface Customer {
+  id: string;
+  code: string;
+  name: string;
+}
 
 const CreateWorkOrder: NextPage = () => {
+  const router = useRouter();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const tenantId = useTenantStore((state) => state.tenantId);
+  
+  const [products, setProducts] = useState<Product[]>([]);
+  const [customers, setCustomers] = useState<Customer[]>([]);
+  
   const [formData, setFormData] = useState({
-    title: '',
-    description: '',
-    priority: '中',
-    assignee: '',
-    department: '',
+    code: `WO-${new Date().getFullYear()}-${Math.floor(Math.random() * 10000).toString().padStart(4, '0')}`,
+    productId: '',
+    customerId: '',
+    quantity: 1,
+    startDate: '',
     dueDate: '',
-    category: '',
   });
-  const [errors, setErrors] = useState({});
+  
+  const [errors, setErrors] = useState<any>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitSuccess, setSubmitSuccess] = useState(false);
+
+  useEffect(() => {
+    fetchMasterData();
+  }, [tenantId]);
+
+  const fetchMasterData = async () => {
+    try {
+      const [productsRes, customersRes] = await Promise.all([
+        api.get('/tenant/products'),
+        api.get('/tenant/customers')
+      ]);
+      
+      const productsData = productsRes.data.data || productsRes.data;
+      const customersData = customersRes.data.data || customersRes.data;
+      
+      setProducts(Array.isArray(productsData) ? productsData : []);
+      setCustomers(Array.isArray(customersData) ? customersData : []);
+    } catch (error) {
+      console.error('Failed to fetch master data', error);
+    }
+  };
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
     const { name, value } = e.target;
@@ -24,9 +66,9 @@ const CreateWorkOrder: NextPage = () => {
       ...prev,
       [name]: value
     }));
-    // 清除对应字段的错误
+    // Clear error
     if (errors[name]) {
-      setErrors(prev => {
+      setErrors((prev: any) => {
         const newErrors = { ...prev };
         delete newErrors[name];
         return newErrors;
@@ -36,25 +78,25 @@ const CreateWorkOrder: NextPage = () => {
 
   const validateForm = () => {
     const newErrors: any = {};
-    if (!formData.title.trim()) {
-      newErrors.title = '工单标题不能为空';
+    if (!formData.code.trim()) {
+      newErrors.code = '工单编号不能为空';
     }
-    if (!formData.description.trim()) {
-      newErrors.description = '工单描述不能为空';
+    if (!formData.productId) {
+      newErrors.productId = '请选择产品';
     }
-    if (!formData.assignee.trim()) {
-      newErrors.assignee = '请指定负责人';
+    if (Number(formData.quantity) <= 0) {
+      newErrors.quantity = '数量必须大于0';
     }
-    if (!formData.department.trim()) {
-      newErrors.department = '请选择部门';
+    if (!formData.startDate) {
+        newErrors.startDate = '请设置计划开始时间';
     }
     if (!formData.dueDate) {
-      newErrors.dueDate = '请设置截止日期';
+      newErrors.dueDate = '请设置截止时间';
     }
     return newErrors;
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const newErrors = validateForm();
     if (Object.keys(newErrors).length > 0) {
@@ -63,26 +105,27 @@ const CreateWorkOrder: NextPage = () => {
     }
 
     setIsSubmitting(true);
-    // 模拟API提交
-    setTimeout(() => {
-      console.log('提交工单数据:', formData);
-      setIsSubmitting(false);
-      setSubmitSuccess(true);
-      // 重置表单
-      setFormData({
-        title: '',
-        description: '',
-        priority: '中',
-        assignee: '',
-        department: '',
-        dueDate: '',
-        category: '',
+    try {
+      await api.post('/tenant/work-orders', {
+        code: formData.code,
+        productId: formData.productId,
+        customerId: formData.customerId || undefined,
+        quantity: Number(formData.quantity),
+        startDate: new Date(formData.startDate),
+        dueDate: new Date(formData.dueDate),
       });
-      // 3秒后隐藏成功消息
+
+      setSubmitSuccess(true);
+      // Redirect after 1.5s
       setTimeout(() => {
-        setSubmitSuccess(false);
-      }, 3000);
-    }, 1000);
+        router.push('/workorders');
+      }, 1500);
+    } catch (error) {
+      console.error('Failed to create work order', error);
+      setErrors({ submit: '创建失败，请重试' });
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -109,22 +152,6 @@ const CreateWorkOrder: NextPage = () => {
             <nav className="flex-1 px-4 py-4 space-y-1 overflow-y-auto">
               <SidebarNav />
             </nav>
-            <div className="p-4 border-t">
-              <div className="flex items-center">
-                <div className="w-8 h-8 bg-primary-600 text-white rounded-full flex items-center justify-center font-bold">
-                  U
-                </div>
-                <div className="ml-3">
-                  <p className="text-sm font-medium">用户名称</p>
-                  <p className="text-xs text-gray-500">user@example.com</p>
-                </div>
-                <button className="ml-auto text-gray-400 hover:text-gray-500">
-                  <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
-                  </svg>
-                </button>
-              </div>
-            </div>
           </div>
         </div>
       )}
@@ -165,20 +192,12 @@ const CreateWorkOrder: NextPage = () => {
               </div>
             </div>
             <div className="flex items-center space-x-4">
-              <button className="text-gray-500 hover:text-gray-700">
-                <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
-                </svg>
-              </button>
               <div className="relative">
                 <button className="flex items-center">
                   <div className="w-8 h-8 bg-primary-600 text-white rounded-full flex items-center justify-center font-bold">
                     U
                   </div>
                   <span className="ml-2 text-sm font-medium text-gray-700">用户名称</span>
-                  <svg className="ml-1 h-4 w-4 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-                  </svg>
                 </button>
               </div>
             </div>
@@ -193,7 +212,7 @@ const CreateWorkOrder: NextPage = () => {
               <svg className="h-5 w-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
               </svg>
-              <span>工单创建成功！</span>
+              <span>工单创建成功！正在跳转...</span>
             </div>
           )}
 
@@ -205,69 +224,88 @@ const CreateWorkOrder: NextPage = () => {
             <form onSubmit={handleSubmit} className="p-4">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">工单标题 <span className="text-red-500">*</span></label>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">工单编号 <span className="text-red-500">*</span></label>
                   <input
                     type="text"
-                    name="title"
-                    value={formData.title}
+                    name="code"
+                    value={formData.code}
                     onChange={handleChange}
-                    className={`w-full border ${errors.title ? 'border-red-300' : 'border-gray-300'} rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary-500`}
-                    placeholder="请输入工单标题"
+                    className={`w-full border ${errors.code ? 'border-red-300' : 'border-gray-300'} rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary-500`}
+                    placeholder="请输入工单编号"
                   />
-                  {errors.title && (
-                    <p className="mt-1 text-sm text-red-600">{errors.title}</p>
+                  {errors.code && (
+                    <p className="mt-1 text-sm text-red-600">{errors.code}</p>
                   )}
                 </div>
+                
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">优先级</label>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">产品 <span className="text-red-500">*</span></label>
                   <select
-                    name="priority"
-                    value={formData.priority}
+                    name="productId"
+                    value={formData.productId}
+                    onChange={handleChange}
+                    className={`w-full border ${errors.productId ? 'border-red-300' : 'border-gray-300'} rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary-500`}
+                  >
+                    <option value="">请选择产品</option>
+                    {products.map(product => (
+                      <option key={product.id} value={product.id}>
+                        {product.name} ({product.code})
+                      </option>
+                    ))}
+                  </select>
+                  {errors.productId && (
+                    <p className="mt-1 text-sm text-red-600">{errors.productId}</p>
+                  )}
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">生产数量 <span className="text-red-500">*</span></label>
+                  <input
+                    type="number"
+                    name="quantity"
+                    min="1"
+                    value={formData.quantity}
+                    onChange={handleChange}
+                    className={`w-full border ${errors.quantity ? 'border-red-300' : 'border-gray-300'} rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary-500`}
+                  />
+                  {errors.quantity && (
+                    <p className="mt-1 text-sm text-red-600">{errors.quantity}</p>
+                  )}
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">客户</label>
+                  <select
+                    name="customerId"
+                    value={formData.customerId}
                     onChange={handleChange}
                     className="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary-500"
                   >
-                    <option value="高">高</option>
-                    <option value="中">中</option>
-                    <option value="低">低</option>
+                    <option value="">请选择客户 (可选)</option>
+                    {customers.map(customer => (
+                      <option key={customer.id} value={customer.id}>
+                        {customer.name} ({customer.code})
+                      </option>
+                    ))}
                   </select>
                 </div>
+
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">负责人 <span className="text-red-500">*</span></label>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">计划开始时间 <span className="text-red-500">*</span></label>
                   <input
-                    type="text"
-                    name="assignee"
-                    value={formData.assignee}
+                    type="datetime-local"
+                    name="startDate"
+                    value={formData.startDate}
                     onChange={handleChange}
-                    className={`w-full border ${errors.assignee ? 'border-red-300' : 'border-gray-300'} rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary-500`}
-                    placeholder="请输入负责人姓名"
+                    className={`w-full border ${errors.startDate ? 'border-red-300' : 'border-gray-300'} rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary-500`}
                   />
-                  {errors.assignee && (
-                    <p className="mt-1 text-sm text-red-600">{errors.assignee}</p>
+                  {errors.startDate && (
+                    <p className="mt-1 text-sm text-red-600">{errors.startDate}</p>
                   )}
                 </div>
+
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">部门 <span className="text-red-500">*</span></label>
-                  <select
-                    name="department"
-                    value={formData.department}
-                    onChange={handleChange}
-                    className={`w-full border ${errors.department ? 'border-red-300' : 'border-gray-300'} rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary-500`}
-                  >
-                    <option value="">请选择部门</option>
-                    <option value="生产部">生产部</option>
-                    <option value="采购部">采购部</option>
-                    <option value="质检部">质检部</option>
-                    <option value="设备部">设备部</option>
-                    <option value="仓库部">仓库部</option>
-                    <option value="财务部">财务部</option>
-                    <option value="销售部">销售部</option>
-                  </select>
-                  {errors.department && (
-                    <p className="mt-1 text-sm text-red-600">{errors.department}</p>
-                  )}
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">截止日期 <span className="text-red-500">*</span></label>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">截止时间 <span className="text-red-500">*</span></label>
                   <input
                     type="datetime-local"
                     name="dueDate"
@@ -279,38 +317,12 @@ const CreateWorkOrder: NextPage = () => {
                     <p className="mt-1 text-sm text-red-600">{errors.dueDate}</p>
                   )}
                 </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">工单分类</label>
-                  <select
-                    name="category"
-                    value={formData.category}
-                    onChange={handleChange}
-                    className="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary-500"
-                  >
-                    <option value="">请选择分类</option>
-                    <option value="设备维护">设备维护</option>
-                    <option value="原材料采购">原材料采购</option>
-                    <option value="产品质量">产品质量</option>
-                    <option value="仓库管理">仓库管理</option>
-                    <option value="生产调度">生产调度</option>
-                    <option value="其他">其他</option>
-                  </select>
-                </div>
               </div>
-              <div className="mt-6">
-                <label className="block text-sm font-medium text-gray-700 mb-1">工单描述 <span className="text-red-500">*</span></label>
-                <textarea
-                  name="description"
-                  value={formData.description}
-                  onChange={handleChange}
-                  rows={4}
-                  className={`w-full border ${errors.description ? 'border-red-300' : 'border-gray-300'} rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary-500`}
-                  placeholder="请详细描述工单内容..."
-                ></textarea>
-                {errors.description && (
-                  <p className="mt-1 text-sm text-red-600">{errors.description}</p>
-                )}
-              </div>
+
+              {errors.submit && (
+                 <div className="mt-4 text-red-600 text-sm">{errors.submit}</div>
+              )}
+
               <div className="mt-6 flex items-center space-x-4">
                 <button
                   type="submit"
@@ -331,7 +343,7 @@ const CreateWorkOrder: NextPage = () => {
   );
 };
 
-// 侧边栏导航组件
+// 侧边栏导航组件 (可以抽取为独立组件，这里为了单文件完整性保留)
 const SidebarNav = () => {
   return (
     <div className="space-y-1">
@@ -352,37 +364,6 @@ const SidebarNav = () => {
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
         </svg>
         生产管理
-      </Link>
-      <Link href="/outsourcing" className="flex items-center px-3 py-2 text-sm font-medium rounded-md text-gray-700 hover:bg-gray-100">
-        <svg className="h-5 w-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
-        </svg>
-        外协管理
-      </Link>
-      <Link href="/quality" className="flex items-center px-3 py-2 text-sm font-medium rounded-md text-gray-700 hover:bg-gray-100">
-        <svg className="h-5 w-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-        </svg>
-        质量管理
-      </Link>
-      <Link href="/warehouse" className="flex items-center px-3 py-2 text-sm font-medium rounded-md text-gray-700 hover:bg-gray-100">
-        <svg className="h-5 w-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-        </svg>
-        仓库管理
-      </Link>
-      <Link href="/finance" className="flex items-center px-3 py-2 text-sm font-medium rounded-md text-gray-700 hover:bg-gray-100">
-        <svg className="h-5 w-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-        </svg>
-        财务管理
-      </Link>
-      <Link href="/settings" className="flex items-center px-3 py-2 text-sm font-medium rounded-md text-gray-700 hover:bg-gray-100">
-        <svg className="h-5 w-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-        </svg>
-        系统设置
       </Link>
     </div>
   );

@@ -6,7 +6,6 @@ import Link from 'next/link';
 const Outsourcing: NextPage = () => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [outsourcingTasks, setOutsourcingTasks] = useState<any[]>([]);
-  const [suppliers, setSuppliers] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
 
   // 模拟数据
@@ -38,73 +37,9 @@ const Outsourcing: NextPage = () => {
           contact: '李厂长',
           phone: '13900139002',
         },
-        {
-          id: 'OS-2024-003',
-          title: '包装材料采购',
-          supplier: '广州包装材料有限公司',
-          quantity: 20000,
-          status: '已完成',
-          startDate: '2024-01-15',
-          dueDate: '2024-01-22',
-          progress: 100,
-          contact: '王经理',
-          phone: '13700137003',
-        },
-        {
-          id: 'OS-2024-004',
-          title: '芯片采购',
-          supplier: '上海半导体科技有限公司',
-          quantity: 5000,
-          status: '待下单',
-          startDate: '',
-          dueDate: '2024-02-05',
-          progress: 0,
-          contact: '陈经理',
-          phone: '13600136004',
-        },
-      ];
-
-      const mockSuppliers = [
-        {
-          id: 'SP-001',
-          name: '深圳电子科技有限公司',
-          contact: '张经理',
-          phone: '13800138001',
-          address: '深圳市南山区科技园',
-          rating: 4.8,
-          status: '活跃',
-        },
-        {
-          id: 'SP-002',
-          name: '东莞精密模具厂',
-          contact: '李厂长',
-          phone: '13900139002',
-          address: '东莞市长安镇模具城',
-          rating: 4.5,
-          status: '活跃',
-        },
-        {
-          id: 'SP-003',
-          name: '广州包装材料有限公司',
-          contact: '王经理',
-          phone: '13700137003',
-          address: '广州市白云区工业区',
-          rating: 4.2,
-          status: '活跃',
-        },
-        {
-          id: 'SP-004',
-          name: '上海半导体科技有限公司',
-          contact: '陈经理',
-          phone: '13600136004',
-          address: '上海市浦东新区张江高科技园区',
-          rating: 4.9,
-          status: '活跃',
-        },
       ];
 
       setOutsourcingTasks(mockTasks);
-      setSuppliers(mockSuppliers);
       setLoading(false);
     }, 500);
   }, []);
@@ -150,22 +85,6 @@ const Outsourcing: NextPage = () => {
             <nav className="flex-1 px-4 py-4 space-y-1 overflow-y-auto">
               <SidebarNav />
             </nav>
-            <div className="p-4 border-t">
-              <div className="flex items-center">
-                <div className="w-8 h-8 bg-primary-600 text-white rounded-full flex items-center justify-center font-bold">
-                  U
-                </div>
-                <div className="ml-3">
-                  <p className="text-sm font-medium">用户名称</p>
-                  <p className="text-xs text-gray-500">user@example.com</p>
-                </div>
-                <button className="ml-auto text-gray-400 hover:text-gray-500">
-                  <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
-                  </svg>
-                </button>
-              </div>
-            </div>
           </div>
         </div>
       )}
@@ -202,20 +121,12 @@ const Outsourcing: NextPage = () => {
               <Link href="/outsourcing/create" className="bg-primary-600 text-white px-4 py-2 rounded-md text-sm font-medium hover:bg-primary-700 transition-colors">
                 创建外协任务
               </Link>
-              <button className="text-gray-500 hover:text-gray-700">
-                <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
-                </svg>
-              </button>
               <div className="relative">
                 <button className="flex items-center">
                   <div className="w-8 h-8 bg-primary-600 text-white rounded-full flex items-center justify-center font-bold">
                     U
                   </div>
                   <span className="ml-2 text-sm font-medium text-gray-700">用户名称</span>
-                  <svg className="ml-1 h-4 w-4 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-                  </svg>
                 </button>
               </div>
             </div>
@@ -224,7 +135,106 @@ const Outsourcing: NextPage = () => {
 
         {/* Content */}
         <main className="flex-1 p-4 md:p-6 overflow-auto">
-          {/* Tabs */}
+          {/* Outsourcing tasks table */}
           <div className="bg-white rounded-lg shadow-sm mb-6">
-            <div className="border-b">
-              <nav className="flex -mb-px space-x-8">">">">">">"\
+            <div className="p-4 border-b">
+              <h3 className="text-lg font-bold text-gray-900">外协任务列表</h3>
+            </div>
+            <div className="overflow-x-auto">
+              {loading ? (
+                <div className="p-8 text-center text-gray-500">加载中...</div>
+              ) : (
+                <table className="min-w-full divide-y divide-gray-200">
+                  <thead className="bg-gray-50">
+                    <tr>
+                      <th scope="col" className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                        任务编号
+                      </th>
+                      <th scope="col" className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                        标题
+                      </th>
+                      <th scope="col" className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                        供应商
+                      </th>
+                      <th scope="col" className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                        状态
+                      </th>
+                      <th scope="col" className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                        截止日期
+                      </th>
+                      <th scope="col" className="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
+                        操作
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody className="bg-white divide-y divide-gray-200">
+                    {outsourcingTasks.map((task, index) => (
+                      <tr key={index} className="hover:bg-gray-50">
+                        <td className="px-4 py-3 whitespace-nowrap text-sm font-medium text-gray-900">
+                          {task.id}
+                        </td>
+                        <td className="px-4 py-3 whitespace-nowrap text-sm text-gray-500">
+                          {task.title}
+                        </td>
+                        <td className="px-4 py-3 whitespace-nowrap text-sm text-gray-500">
+                          {task.supplier}
+                        </td>
+                        <td className="px-4 py-3 whitespace-nowrap">
+                          <span className={`badge badge-${getStatusColor(task.status)}`}>
+                            {task.status}
+                          </span>
+                        </td>
+                        <td className="px-4 py-3 whitespace-nowrap text-sm text-gray-500">
+                          {task.dueDate}
+                        </td>
+                        <td className="px-4 py-3 whitespace-nowrap text-right text-sm font-medium">
+                          <Link href={`/outsourcing/${task.id}`} className="text-primary-600 hover:text-primary-500 mr-3">
+                            查看
+                          </Link>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </div>
+          </div>
+        </main>
+      </div>
+    </div>
+  );
+};
+
+// 侧边栏导航组件
+const SidebarNav = () => {
+  return (
+    <div className="space-y-1">
+      <Link href="/dashboard" className="flex items-center px-3 py-2 text-sm font-medium rounded-md text-gray-700 hover:bg-gray-100">
+        <svg className="h-5 w-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
+        </svg>
+        仪表盘
+      </Link>
+      <Link href="/workorders" className="flex items-center px-3 py-2 text-sm font-medium rounded-md text-gray-700 hover:bg-gray-100">
+        <svg className="h-5 w-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+        </svg>
+        工单管理
+      </Link>
+      <Link href="/production" className="flex items-center px-3 py-2 text-sm font-medium rounded-md text-gray-700 hover:bg-gray-100">
+        <svg className="h-5 w-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
+        </svg>
+        生产管理
+      </Link>
+      <Link href="/outsourcing" className="flex items-center px-3 py-2 text-sm font-medium rounded-md bg-primary-50 text-primary-700">
+        <svg className="h-5 w-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
+        </svg>
+        外协管理
+      </Link>
+    </div>
+  );
+};
+
+export default Outsourcing;
