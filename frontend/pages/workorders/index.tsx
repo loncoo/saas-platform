@@ -2,9 +2,9 @@ import React, { useState, useEffect } from 'react';
 import type { NextPage } from 'next';
 import Head from 'next/head';
 import Link from 'next/link';
-import api from '../lib/api';
-import { useTenantStore } from '../stores/tenantStore';
-import Layout from '../components/Layout';
+import api from '../../lib/api';
+import { useTenantStore } from '../../stores/tenantStore';
+import Layout from '../../components/Layout';
 
 interface WorkOrder {
   id: string;

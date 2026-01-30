@@ -10,7 +10,11 @@ async function bootstrap() {
 
   // Global Config
   app.setGlobalPrefix('api');
-  app.enableCors();
+  app.enableCors({
+    origin: true, // Allow all origins for dev, or specify ['http://localhost:3000']
+    methods: 'GET,HEAD,PUT,PATCH,POST,DELETE,OPTIONS',
+    credentials: true,
+  });
 
   // Global Pipes & Filters
   app.useGlobalPipes(new ValidationPipe({ transform: true }));
@@ -27,7 +31,7 @@ async function bootstrap() {
   const document = SwaggerModule.createDocument(app, config);
   SwaggerModule.setup('docs', app, document);
 
-  const port = process.env.PORT || 3000;
+  const port = process.env.PORT || 3001;
   await app.listen(port);
   console.log(`Application is running on: http://localhost:${port}`);
 }

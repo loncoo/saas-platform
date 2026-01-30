@@ -126,9 +126,10 @@ services:
     container_name: saas-backend
     restart: always
     ports:
-      - "3000:3000"
+      - "3001:3001"
     environment:
       NODE_ENV: development
+      PORT: 3001
       # Point to PgBouncer instead of Postgres directly
       # DATABASE_URL: postgresql://saas_user:saas_password@pgbouncer:5432/saas_platform?pgbouncer=true
       DATABASE_URL: postgresql://saas_user:saas_password@postgres:5432/saas_platform
@@ -149,7 +150,7 @@ services:
     container_name: saas-frontend
     restart: always
     ports:
-      - "3001:3000"
+      - "3003:3000"
     depends_on:
       - backend
     networks:

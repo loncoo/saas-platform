@@ -14,7 +14,7 @@ curl -i -X PUT "$ADMIN_API/apisix/admin/upstreams/1" \
   -d '{
     "type": "roundrobin",
     "nodes": {
-      "backend:3000": 1
+      "backend:3001": 1
     }
   }'
 

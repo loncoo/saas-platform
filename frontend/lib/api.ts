@@ -2,7 +2,7 @@ import axios from 'axios';
 import { useTenantStore } from '../stores/tenantStore';
 
 const api = axios.create({
-  baseURL: process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000/api',
+  baseURL: process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001/api', // Backend is on 3001 with /api prefix
   timeout: 10000,
 });
 
