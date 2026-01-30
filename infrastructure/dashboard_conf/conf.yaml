@@ -1,0 +1,16 @@
+conf:
+  listen:
+    port: 9000
+    address: 0.0.0.0
+  etcd:
+    endpoints:
+      - http://etcd:2379
+  log:
+    level: info
+    file_path: logs/error.log
+authentication:
+  secret: dashboard-secret
+  expire_time: 3600
+  users:
+    - username: admin
+      password: admin

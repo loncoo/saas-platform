@@ -1,0 +1,364 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// Tenant model - represents a customer/organization using the platform
+model Tenant {
+  id            String         @id @default(cuid())
+  name          String
+  subdomain     String         @unique // Used for multi-tenant routing
+  schemaName    String         @unique // Database schema for tenant isolation
+  isActive      Boolean        @default(true)
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  TenantSetting TenantSetting?
+  User          User[]
+  Role          Role[]
+  Subscription  Subscription[]
+  Invoice       Invoice[]
+
+  @@map("tenants")
+}
+
+// Tenant-specific settings
+model TenantSetting {
+  id             String   @id @default(cuid())
+  tenantId       String   @unique
+  logoUrl        String?
+  primaryColor   String?  @default("#3b82f6")
+  secondaryColor String?
+  customDomain   String?
+  enableSso      Boolean  @default(false)
+  ssoConfig      Json?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  // Relations
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@map("tenant_settings")
+}
+
+// User model
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  username     String?  @unique
+  firstName    String
+  lastName     String
+  passwordHash String
+  isActive     Boolean  @default(true)
+  roleId       String
+  tenantId     String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  // Relations
+  tenant Tenant @relation(fields: [tenantId], references: [id])
+
+  @@map("users")
+}
+
+// Role model for permission management
+model Role {
+  id          String   @id @default(cuid())
+  name        String
+  description String?
+  permissions Json // Store permissions as JSON object
+  tenantId    String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  tenant Tenant @relation(fields: [tenantId], references: [id])
+
+  @@map("roles")
+}
+
+// Subscription model for SaaS billing
+model Subscription {
+  id              String             @id @default(cuid())
+  tenantId        String
+  planId          String // Reference to pricing plan
+  status          SubscriptionStatus @default(PENDING)
+  startDate       DateTime
+  endDate         DateTime?
+  trialEndDate    DateTime?
+  autoRenew       Boolean            @default(true)
+  billingCycle    BillingCycle       @default(MONTHLY)
+  currency        String             @default("USD")
+  amount          Float
+  paymentMethodId String?
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
+  Invoice         Invoice[]
+
+  // Relations
+  tenant  Tenant    @relation(fields: [tenantId], references: [id])
+
+  @@map("subscriptions")
+}
+
+// Pricing plan model
+model Plan {
+  id           String       @id @default(cuid())
+  name         String
+  description  String?
+  price        Float
+  currency     String       @default("USD")
+  billingCycle BillingCycle @default(MONTHLY)
+  features     Json? // Features available in this plan as JSON
+  isActive     Boolean      @default(true)
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+
+  @@map("plans")
+}
+
+// Billings and invoices
+model Invoice {
+  id             String        @id @default(cuid())
+  tenantId       String
+  subscriptionId String
+  invoiceNumber  String        @unique
+  amount         Float
+  currency       String        @default("USD")
+  status         InvoiceStatus @default(DRAFT)
+  dueDate        DateTime
+  issuedDate     DateTime      @default(now())
+  paidDate       DateTime?
+  items          Json // Invoice items as JSON
+  totalAmount    Float
+  taxAmount      Float         @default(0)
+  discountAmount Float         @default(0)
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  // Relations
+  tenant       Tenant       @relation(fields: [tenantId], references: [id])
+  subscription Subscription @relation(fields: [subscriptionId], references: [id])
+
+  @@map("invoices")
+}
+
+// --- Business Modules ---
+
+// Product Management
+model Product {
+  id          String   @id @default(cuid())
+  code        String
+  name        String
+  sku         String?
+  categoryId  String?
+  unit        String
+  price       Float    @default(0)
+  description String?
+  isActive    Boolean  @default(true)
+  tenantId    String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  Category    ProductCategory? @relation(fields: [categoryId], references: [id])
+  BOMs        BOM[]
+  OrderItems  OrderItem[]
+  Inventory   Inventory[]
+  WorkOrders  WorkOrder[]
+
+  @@unique([tenantId, code])
+  @@map("products")
+}
+
+model ProductCategory {
+  id          String   @id @default(cuid())
+  name        String
+  parentId    String?
+  tenantId    String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  Parent      ProductCategory?  @relation("CategoryHierarchy", fields: [parentId], references: [id])
+  Children    ProductCategory[] @relation("CategoryHierarchy")
+  Products    Product[]
+
+  @@map("product_categories")
+}
+
+// BOM (Bill of Materials)
+model BOM {
+  id          String   @id @default(cuid())
+  productId   String
+  version     String
+  isActive    Boolean  @default(true)
+  tenantId    String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  Product     Product   @relation(fields: [productId], references: [id])
+  Items       BOMItem[]
+
+  @@map("boms")
+}
+
+model BOMItem {
+  id          String   @id @default(cuid())
+  bomId       String
+  componentId String   // References Product.id
+  quantity    Float
+  unit        String
+  tenantId    String
+
+  BOM         BOM      @relation(fields: [bomId], references: [id], onDelete: Cascade)
+
+  @@map("bom_items")
+}
+
+// Sales Management
+model Customer {
+  id          String   @id @default(cuid())
+  code        String
+  name        String
+  contactPerson String?
+  phone       String?
+  email       String?
+  address     String?
+  tenantId    String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  Orders      Order[]
+
+  @@map("customers")
+}
+
+model Order {
+  id          String      @id @default(cuid())
+  orderNumber String
+  customerId  String
+  status      OrderStatus @default(DRAFT)
+  totalAmount Float
+  orderDate   DateTime
+  tenantId    String
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  Customer    Customer    @relation(fields: [customerId], references: [id])
+  Items       OrderItem[]
+
+  @@unique([tenantId, orderNumber])
+  @@map("orders")
+}
+
+model OrderItem {
+  id          String   @id @default(cuid())
+  orderId     String
+  productId   String
+  quantity    Float
+  price       Float
+  amount      Float
+  tenantId    String
+
+  Order       Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  Product     Product  @relation(fields: [productId], references: [id])
+
+  @@map("order_items")
+}
+
+// Production Management
+model WorkOrder {
+  id             String          @id @default(cuid())
+  workOrderNo    String
+  productId      String
+  quantity       Float
+  status         WorkOrderStatus @default(PLANNED)
+  startDate      DateTime?
+  endDate        DateTime?
+  tenantId       String
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+
+  Product        Product         @relation(fields: [productId], references: [id])
+
+  @@unique([tenantId, workOrderNo])
+  @@map("work_orders")
+}
+
+// Inventory Management
+model Warehouse {
+  id          String   @id @default(cuid())
+  code        String
+  name        String
+  location    String?
+  tenantId    String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  Inventory   Inventory[]
+
+  @@map("warehouses")
+}
+
+model Inventory {
+  id          String   @id @default(cuid())
+  warehouseId String
+  productId   String
+  quantity    Float    @default(0)
+  tenantId    String
+  updatedAt   DateTime @updatedAt
+
+  Warehouse   Warehouse @relation(fields: [warehouseId], references: [id])
+  Product     Product   @relation(fields: [productId], references: [id])
+
+  @@unique([warehouseId, productId])
+  @@map("inventory")
+}
+
+// Enums
+enum SubscriptionStatus {
+  PENDING
+  ACTIVE
+  INACTIVE
+  CANCELLED
+  EXPIRED
+  SUSPENDED
+}
+
+enum BillingCycle {
+  DAILY
+  WEEKLY
+  MONTHLY
+  YEARLY
+}
+
+enum InvoiceStatus {
+  DRAFT
+  ISSUED
+  OVERDUE
+  PAID
+  VOID
+  CANCELLED
+}
+
+enum OrderStatus {
+  DRAFT
+  CONFIRMED
+  PROCESSING
+  SHIPPED
+  COMPLETED
+  CANCELLED
+}
+
+enum WorkOrderStatus {
+  PLANNED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+  ON_HOLD
+}

@@ -1,0 +1,169 @@
+version: '3.8'
+
+services:
+  # APISIX Gateway
+  apisix:
+    image: apache/apisix:3.8.0-debian
+    container_name: saas-apisix
+    restart: always
+    volumes:
+      - ./apisix_conf/config.yaml:/usr/local/apisix/conf/config.yaml
+    ports:
+      - "9080:9080"
+      - "9091:9180"
+      - "9443:9443"
+    depends_on:
+      - etcd
+    networks:
+      - saas-network
+
+  # ETCD for APISIX
+  etcd:
+    image: quay.io/coreos/etcd:v3.5.11
+    container_name: saas-etcd
+    restart: always
+    volumes:
+      - etcd_data:/etcd-data
+    command: /usr/local/bin/etcd --data-dir=/etcd-data --listen-client-urls=http://0.0.0.0:2379 --advertise-client-urls=http://etcd:2379
+    ports:
+      - "2379:2379"
+    networks:
+      - saas-network
+
+  # APISIX Dashboard
+  apisix-dashboard:
+    image: apache/apisix-dashboard:latest
+    container_name: saas-apisix-dashboard
+    restart: always
+    volumes:
+      - ./dashboard_conf/conf.yaml:/usr/local/apisix-dashboard/conf/conf.yaml
+    ports:
+      - "9000:9000"
+    environment:
+      - APISIX_DASHBOARD_CONFIG_FILE=/usr/local/apisix-dashboard/conf/conf.yaml
+    depends_on:
+      - etcd
+    networks:
+      - saas-network
+
+  # PostgreSQL Database
+  postgres:
+    image: postgres:14
+    container_name: saas-postgres
+    restart: always
+    environment:
+      POSTGRES_DB: saas_platform
+      POSTGRES_USER: saas_user
+      POSTGRES_PASSWORD: saas_password
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./init-scripts:/docker-entrypoint-initdb.d
+    networks:
+      - saas-network
+
+  # PgBouncer Connection Pool (Temporarily disabled due to registry issues)
+  # pgbouncer:
+  #   image: edoburu/pgbouncer:latest
+  #   container_name: saas-pgbouncer
+  #   restart: always
+  #   environment:
+  #     - DB_USER=saas_user
+  #     - DB_PASSWORD=saas_password
+  #     - DB_HOST=postgres
+  #     - DB_PORT=5432
+  #     - DB_NAME=saas_platform
+  #     - POOL_MODE=transaction
+  #     - MAX_CLIENT_CONN=1000
+  #     - DEFAULT_POOL_SIZE=20
+  #     - ADMIN_USERS=saas_user
+  #     - AUTH_TYPE=plain
+  #   ports:
+  #     - "6432:5432"
+  #   depends_on:
+  #     - postgres
+  #   networks:
+  #     - saas-network
+
+  # Redis Cache
+  redis:
+    image: redis:7-alpine
+    container_name: saas-redis
+    restart: always
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    networks:
+      - saas-network
+
+  # Backend Service
+  backend:
+    build:
+      context: ../backend
+      dockerfile: Dockerfile
+    container_name: saas-backend
+    restart: always
+    ports:
+      - "3000:3000"
+    environment:
+      NODE_ENV: development
+      # Point to PgBouncer instead of Postgres directly
+      # DATABASE_URL: postgresql://saas_user:saas_password@pgbouncer:5432/saas_platform?pgbouncer=true
+      DATABASE_URL: postgresql://saas_user:saas_password@postgres:5432/saas_platform
+      REDIS_URL: redis://redis:6379
+      JWT_SECRET: your_jwt_secret_key
+    depends_on:
+      # - pgbouncer
+      - postgres
+      - redis
+    networks:
+      - saas-network
+
+  # Frontend Service
+  frontend:
+    build:
+      context: ../frontend
+      dockerfile: Dockerfile
+    container_name: saas-frontend
+    restart: always
+    ports:
+      - "3001:3000"
+    depends_on:
+      - backend
+    networks:
+      - saas-network
+
+  # Prometheus Monitoring
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: saas-prometheus
+    restart: always
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml
+    ports:
+      - "9090:9090"
+    networks:
+      - saas-network
+
+  # Grafana Visualization
+  grafana:
+    image: grafana/grafana:latest
+    container_name: saas-grafana
+    restart: always
+    ports:
+      - "3002:3000"
+    depends_on:
+      - prometheus
+    networks:
+      - saas-network
+
+volumes:
+  postgres_data:
+  redis_data:
+  etcd_data:
+
+networks:
+  saas-network:
+    driver: bridge
